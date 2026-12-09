@@ -8,6 +8,13 @@ const WEAPONS = ['Vandal','Phantom','Operator','Sheriff','Ghost','Spectre','Bull
 let offset = 0, user = null, tick = null;
 const now = () => Date.now() + offset;           // server-corrected clock, display only
 const fmt = d => new Date(d).toLocaleString();
+const swalBase = { background: '#14181d', color: '#ece8e1', confirmButtonColor: '#ff4655', cancelButtonColor: '#2a313a' };
+const say = (icon, title, text) => Swal.fire({ ...swalBase, icon, title, text });
+const ask = (title, text, confirmText = 'Confirm') => Swal.fire({ ...swalBase, icon: 'question', title, text, showCancelButton: true, confirmButtonText: confirmText, cancelButtonText: 'Cancel' }).then(r => r.isConfirmed);
+const askText = async (title, placeholder, value = '') => {
+  const r = await Swal.fire({ ...swalBase, title, input: 'text', inputValue: value, inputPlaceholder: placeholder, showCancelButton: true, confirmButtonText: 'Save', cancelButtonText: 'Cancel', inputValidator: v => v && v.trim() ? undefined : 'This is required' });
+  return r.isConfirmed ? r.value.trim() : null;
+};
 
 // Status is derived from the DB status plus the server clock.
 function label(e) {
@@ -56,8 +63,8 @@ function route() {
 }
 
 /* ---------- Rules + enter ---------- */
-$('#agree-btn').onclick = () => {
-  if (!$('#agree').checked) return alert('You must accept the rules to continue.');
+$('#agree-btn').onclick = async () => {
+  if (!$('#agree').checked) return say('warning', 'Rules required', 'You must accept the rules to continue.');
   localStorage.setItem('agreed', '1'); updateNav(); location.hash = 'enter';
 };
 function loadEnter() {
@@ -67,19 +74,39 @@ function loadEnter() {
 $('#enter-form').onsubmit = async e => {
   e.preventDefault(); $('#enter-err').textContent = '';
   const f = Object.fromEntries(new FormData(e.target));
+  const ok = await ask('Submit this ticket?', `${f.skin} (${f.weapon}) for ${f.ign}. A new entry replaces your current request and restarts the 72-hour wait.`, 'Submit');
+  if (!ok) return;
   const { error } = await sb.rpc('submit_request', { p_discord: f.discord, p_ign: f.ign, p_skin: f.skin, p_weapon: f.weapon });
-  if (error) return $('#enter-err').textContent = error.message;
-  e.target.reset(); location.hash = 'entry';
+  if (error) return say('error', 'Could not submit', error.message);
+  e.target.reset();
+  await say('success', 'Ticket submitted', 'Your 72-hour wait has started.');
+  location.hash = 'entry';
 };
 
 /* ---------- User dashboard ---------- */
+function ticketCards(rows, mine) {
+  if (!rows.length) return '<p class="muted">No tickets yet.</p>';
+  return `<div class="grid">${rows.map(e => `<div class="card${mine.has(e.id) ? ' mine' : ''}">${badge(label(e))}${mine.has(e.id) ? ' <span class="muted">You</span>' : ''}
+    <h3>${esc(e.skin)}</h3><p>${esc(e.weapon)}<br>${esc(e.discord)} · ${esc(e.ign)}<br><span class="muted">${fmt(e.submitted_at)}</span></p></div>`).join('')}</div>`;
+}
 async function loadEntry() {
   const body = $('#entry-body');
   if (!user) return body.innerHTML = '<h2>My entry</h2><p class="muted">Connecting to the database…</p>';
-  const { data = [], error } = await sb.from('entries').select('*').order('submitted_at', { ascending: false });
-  if (error) return body.innerHTML = `<p class="err">${esc(error.message)}</p>`;
+  const [own, tickets] = await Promise.all([
+    sb.from('entries').select('*').order('submitted_at', { ascending: false }),
+    sb.from('public_tickets').select('*').order('submitted_at', { ascending: false }).limit(1000)
+  ]);
+  if (own.error) return body.innerHTML = `<p class="err">${esc(own.error.message)}</p>`;
+  const data = own.data || [];
+  const mine = new Set(data.map(e => e.id));
   const cur = data[0];
-  if (!cur) return body.innerHTML = '<h2>My entry</h2><p>No entry yet.</p><a class="btn" href="#enter">Enter lotto</a>';
+  const allHtml = tickets.error
+    ? '<p class="err">All tickets will appear after the database update.</p>'
+    : ticketCards(tickets.data || [], mine);
+  if (!cur) {
+    body.innerHTML = `<h2>My entry</h2><p>No entry yet.</p><a class="btn" href="#enter">Enter lotto</a><h2>All tickets</h2>${allHtml}`;
+    return;
+  }
   const render = () => {
     const l = label(cur), waiting = l === 'WAITING PERIOD';
     body.innerHTML = `<h2>My entry</h2><div class="panel">${badge(l)}
@@ -94,19 +121,21 @@ async function loadEntry() {
         <button class="btn">Submit claim</button> <a class="btn ghost" href="#enter">Replace skin</a><p class="err" id="claim-err"></p></form>`
       : l === 'CLAIM SUBMITTED' ? '<p>An admin is reviewing your screenshot.</p>'
       : l === 'WINNER' ? '<h2 style="color:var(--ok)">You won!</h2>' : '<p>Your claim was rejected. Submit a new entry to try again.</p><a class="btn" href="#enter">New entry</a>'}</div>
-      <h3>Request history</h3>${data.map(e => `<div class="card">${badge(label(e))} ${esc(e.skin)} (${esc(e.weapon)}) <span class="muted">${fmt(e.submitted_at)}</span></div>`).join('')}`;
+      <h2>All tickets</h2>${allHtml}`;
     if (waiting) tick = setInterval(() => {
       const ms = new Date(cur.eligible_at) - now();
       if (ms <= 0) { clearInterval(tick); render(); } else $('#cd').textContent = hms(ms);
     }, 1000);
     $('#claim-form')?.addEventListener('submit', async ev => {
-      ev.preventDefault(); const file = $('#proof').files[0], err = $('#claim-err');
-      if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 5e6) return err.textContent = 'Use a PNG, JPG or WebP image under 5 MB.';
+      ev.preventDefault(); const file = $('#proof').files[0];
+      if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 5e6) return say('warning', 'Check the screenshot', 'Use a PNG, JPG or WebP image under 5 MB.');
       const path = `${user.id}/${cur.id}-${Date.now()}.${file.type.split('/')[1]}`;
       const up = await sb.storage.from('proofs').upload(path, file);
-      if (up.error) return err.textContent = up.error.message;
+      if (up.error) return say('error', 'Upload failed', up.error.message);
       const r = await sb.rpc('submit_claim', { p_entry: cur.id, p_path: path });
-      r.error ? err.textContent = r.error.message : loadEntry();
+      if (r.error) return say('error', 'Could not submit claim', r.error.message);
+      await say('success', 'Claim submitted', 'An admin will review your screenshot.');
+      loadEntry();
     });
   };
   render();
@@ -131,7 +160,10 @@ $('#admin-form').onsubmit = async e => {
   if (error) return $('#admin-err').textContent = error.message;
   user = data.user; checkAdmin(); loadAdmin();
 };
-$('#a-out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+$('#a-out').onclick = async () => {
+  if (!await ask('Sign out?', 'You will leave the admin panel.')) return;
+  await sb.auth.signOut(); location.reload();
+};
 async function refreshAdmin() {
   const rpc = await sb.rpc('admin_list_entries');
   if (!rpc.error) {
@@ -172,13 +204,27 @@ $('#a-list').onclick = async ev => {
     return window.open(data.signedUrl, '_blank', 'noopener');
   }
   if (b.dataset.a === 'winner') {
-    if (!confirm(`Pick ${e.ign} as the winner for ${e.skin}?`)) return;
+    if (!await ask('Pick a winner?', `${e.ign} wins ${e.skin}.`, 'Pick winner')) return;
     r = await sb.rpc('admin_pick_winner', { p_entry: e.id });
   }
-  if (b.dataset.a === 'approve') r = await sb.rpc('admin_review', { p_entry: e.id, p_approve: true, p_notes: null });
-  if (b.dataset.a === 'reject') { const n = prompt('Reason for rejection (required):'); if (!n) return; r = await sb.rpc('admin_review', { p_entry: e.id, p_approve: false, p_notes: n }); }
-  if (b.dataset.a === 'date') { const d = prompt('New eligibility date/time (e.g. 2026-12-12 22:00):', e.eligible_at); if (!d || isNaN(new Date(d))) return; r = await sb.rpc('admin_set_eligible', { p_entry: e.id, p_ts: new Date(d).toISOString() }); }
-  if (r?.error) alert(r.error.message); else refreshAdmin();
+  if (b.dataset.a === 'approve') {
+    if (!await ask('Approve this claim?', `${e.ign} will be marked as a winner.`, 'Approve')) return;
+    r = await sb.rpc('admin_review', { p_entry: e.id, p_approve: true, p_notes: null });
+  }
+  if (b.dataset.a === 'reject') {
+    const n = await askText('Reject this claim', 'Reason for rejection');
+    if (!n) return;
+    r = await sb.rpc('admin_review', { p_entry: e.id, p_approve: false, p_notes: n });
+  }
+  if (b.dataset.a === 'date') {
+    const d = await askText('Adjust eligibility', 'e.g. 2026-12-12 22:00', new Date(e.eligible_at).toISOString().slice(0, 16).replace('T', ' '));
+    if (!d) return;
+    if (isNaN(new Date(d))) return say('warning', 'Invalid date', 'Use a date and time such as 2026-12-12 22:00.');
+    r = await sb.rpc('admin_set_eligible', { p_entry: e.id, p_ts: new Date(d).toISOString() });
+  }
+  if (r?.error) return say('error', 'Not saved', r.error.message);
+  await say('success', 'Saved', 'The ticket has been updated.');
+  refreshAdmin();
 };
 
 init();
