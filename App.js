@@ -1,0 +1,168 @@
+// 1) Paste your Supabase values (Project Settings > API). The anon key is safe to publish;
+//    Row Level Security in schema.sql is what protects the data.
+const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+const SUPABASE_KEY = 'YOUR_SUPABASE_ANON_KEY';
+
+const sb = supabase.createClient(SUPABASE_URL.startsWith('YOUR_') ? 'https://example.supabase.co' : SUPABASE_URL, SUPABASE_KEY);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const WEAPONS = ['Vandal','Phantom','Operator','Sheriff','Ghost','Spectre','Bulldog','Guardian','Marshal','Classic','Frenzy','Shorty','Judge','Bucky','Ares','Odin','Melee','Other'];
+let offset = 0, user = null, tick = null;
+const now = () => Date.now() + offset;           // server-corrected clock, display only
+const fmt = d => new Date(d).toLocaleString();
+
+// Status is derived from the DB status plus the server clock.
+function label(e) {
+  if (e.status === 'ACTIVE') return now() < new Date(e.eligible_at) ? 'WAITING PERIOD' : 'CLAIM ELIGIBLE';
+  return {REPLACED:'RESET / REPLACED', CLAIM_SUBMITTED:'CLAIM SUBMITTED', WINNER:'WINNER', REJECTED:'REJECTED'}[e.status];
+}
+const badge = l => `<span class="badge s-${l.split(' ').pop().replace('/','')}">${l}</span>`;
+const hms = ms => { const t = Math.max(0, Math.floor(ms / 1000)), p = n => String(n).padStart(2, '0');
+  return `${p(Math.floor(t / 3600))}:${p(Math.floor(t % 3600 / 60))}:${p(t % 60)}`; };
+
+async function init() {
+  $('#weapon').innerHTML = WEAPONS.map(w => `<option>${w}</option>`).join('');
+  addEventListener('hashchange', route);
+  route();                                   // show pages immediately, even if the backend is down
+  if (SUPABASE_URL.startsWith('YOUR_')) return setStatus('Setup needed: open app.js and paste your Supabase URL and anon key. Pages show, but nothing can be saved yet.');
+  try {
+    let { data: { session } } = await sb.auth.getSession();
+    if (!session) {
+      const r = await sb.auth.signInAnonymously();   // enable "Anonymous sign-ins" in Supabase
+      if (r.error) throw r.error;
+      session = r.data.session;
+    }
+    user = session.user;
+    offset = new Date((await sb.rpc('server_now')).data) - Date.now();
+    checkAdmin();
+    route();                                 // reload the current page now that data is available
+  } catch (e) { setStatus('Cannot reach the database: ' + e.message); }
+}
+function setStatus(t) { const s = $('#status'); s.textContent = t; s.hidden = !t; }
+
+function updateNav() {
+  $('#nav-rules').hidden = !!localStorage.getItem('agreed');   // rules link disappears once accepted
+}
+async function checkAdmin() {                                   // admin link only for signed-in admins
+  const { data } = await sb.rpc('is_admin');
+  $('#nav-admin').hidden = !data;
+}
+function route() {
+  clearInterval(tick);
+  const v = (location.hash.slice(1) || 'home');
+  if (!localStorage.getItem('agreed') && !['rules', 'admin'].includes(v)) { location.hash = 'rules'; return; }
+  updateNav();
+  document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== 'v-' + v);
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + v));
+  ({ entry: loadEntry, winners: loadWinners, admin: loadAdmin, enter: loadEnter })[v]?.();
+}
+
+/* ---------- Rules + enter ---------- */
+$('#agree-btn').onclick = () => {
+  if (!$('#agree').checked) return alert('You must accept the rules to continue.');
+  localStorage.setItem('agreed', '1'); updateNav(); location.hash = 'enter';
+};
+function loadEnter() {
+  if (!localStorage.getItem('agreed')) { location.hash = 'rules'; return; }
+  $('#enter-note').textContent = 'Submitting a new entry replaces your current request and restarts the 72-hour wait.';
+}
+$('#enter-form').onsubmit = async e => {
+  e.preventDefault(); $('#enter-err').textContent = '';
+  const f = Object.fromEntries(new FormData(e.target));
+  const { error } = await sb.rpc('submit_request', { p_discord: f.discord, p_ign: f.ign, p_skin: f.skin, p_weapon: f.weapon });
+  if (error) return $('#enter-err').textContent = error.message;
+  e.target.reset(); location.hash = 'entry';
+};
+
+/* ---------- User dashboard ---------- */
+async function loadEntry() {
+  const body = $('#entry-body');
+  if (!user) return body.innerHTML = '<h2>My entry</h2><p class="muted">Connecting to the database…</p>';
+  const { data = [], error } = await sb.from('entries').select('*').order('submitted_at', { ascending: false });
+  if (error) return body.innerHTML = `<p class="err">${esc(error.message)}</p>`;
+  const cur = data[0];
+  if (!cur) return body.innerHTML = '<h2>My entry</h2><p>No entry yet.</p><a class="btn" href="#enter">Enter lotto</a>';
+  const render = () => {
+    const l = label(cur), waiting = l === 'WAITING PERIOD';
+    body.innerHTML = `<h2>My entry</h2><div class="panel">${badge(l)}
+      <dl><dt>Discord</dt><dd>${esc(cur.discord)}</dd><dt>Riot ID</dt><dd>${esc(cur.ign)}</dd>
+      <dt>Skin</dt><dd>${esc(cur.skin)} (${esc(cur.weapon)})</dd>
+      <dt>Submitted</dt><dd>${fmt(cur.submitted_at)}</dd><dt>Eligible from</dt><dd>${fmt(cur.eligible_at)}</dd></dl>
+      ${waiting ? `<p class="muted">Your skin becomes eligible in:</p><div class="countdown" id="cd">${hms(new Date(cur.eligible_at) - now())}</div>
+        <p class="muted">If this skin shows up in your shop now, you can't claim it. <a href="#enter" style="color:var(--red)">Replace it</a> with a different skin.</p>`
+      : l === 'CLAIM ELIGIBLE' ? `<h2 style="color:var(--ok)">You are now eligible to claim!</h2>
+        <p class="muted">Your requested skin will remain active until it appears in your shop or you submit a replacement request.</p>
+        <form id="claim-form"><label>Screenshot of your VALORANT shop<input type="file" id="proof" accept="image/png,image/jpeg,image/webp" required></label>
+        <button class="btn">Submit claim</button> <a class="btn ghost" href="#enter">Replace skin</a><p class="err" id="claim-err"></p></form>`
+      : l === 'CLAIM SUBMITTED' ? '<p>An admin is reviewing your screenshot.</p>'
+      : l === 'WINNER' ? '<h2 style="color:var(--ok)">You won!</h2>' : '<p>Your claim was rejected. Submit a new entry to try again.</p><a class="btn" href="#enter">New entry</a>'}</div>
+      <h3>Request history</h3>${data.map(e => `<div class="card">${badge(label(e))} ${esc(e.skin)} (${esc(e.weapon)}) <span class="muted">${fmt(e.submitted_at)}</span></div>`).join('')}`;
+    if (waiting) tick = setInterval(() => {
+      const ms = new Date(cur.eligible_at) - now();
+      if (ms <= 0) { clearInterval(tick); render(); } else $('#cd').textContent = hms(ms);
+    }, 1000);
+    $('#claim-form')?.addEventListener('submit', async ev => {
+      ev.preventDefault(); const file = $('#proof').files[0], err = $('#claim-err');
+      if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 5e6) return err.textContent = 'Use a PNG, JPG or WebP image under 5 MB.';
+      const path = `${user.id}/${cur.id}-${Date.now()}.${file.type.split('/')[1]}`;
+      const up = await sb.storage.from('proofs').upload(path, file);
+      if (up.error) return err.textContent = up.error.message;
+      const r = await sb.rpc('submit_claim', { p_entry: cur.id, p_path: path });
+      r.error ? err.textContent = r.error.message : loadEntry();
+    });
+  };
+  render();
+}
+
+/* ---------- Public winners ---------- */
+async function loadWinners() {
+  const { data = [] } = await sb.from('public_winners').select('*').order('announced_at', { ascending: false });
+  $('#winners').innerHTML = data.map(w => `<div class="card"><h3>${esc(w.ign)}</h3><p>${esc(w.skin)}<br><span class="muted">${esc(w.weapon)} · ${fmt(w.announced_at)}</span></p></div>`).join('') || '<p class="muted">No verified winners yet.</p>';
+}
+
+/* ---------- Admin ---------- */
+let adminData = [];
+async function loadAdmin() {
+  const { data: ok } = await sb.rpc('is_admin');
+  $('#admin-login').hidden = !!ok; $('#admin-panel').hidden = !ok;
+  if (ok) refreshAdmin();
+}
+$('#admin-form').onsubmit = async e => {
+  e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+  const { data, error } = await sb.auth.signInWithPassword(f);
+  if (error) return $('#admin-err').textContent = error.message;
+  user = data.user; checkAdmin(); loadAdmin();
+};
+$('#a-out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+async function refreshAdmin() {
+  const { data = [] } = await sb.from('entries').select('*, claims(*)').order('submitted_at', { ascending: false });
+  adminData = data; drawAdmin();
+}
+function drawAdmin() {
+  const q = $('#a-search').value.toLowerCase(), fl = $('#a-filter').value;
+  const counts = {}; adminData.forEach(e => counts[label(e)] = (counts[label(e)] || 0) + 1);
+  $('#a-stats').innerHTML = ['WAITING PERIOD','CLAIM ELIGIBLE','CLAIM SUBMITTED','WINNER','REJECTED','RESET / REPLACED'].map(k => `<div>${k}<b>${counts[k] || 0}</b></div>`).join('');
+  $('#a-list').innerHTML = adminData.filter(e => (!fl || label(e) === fl) && (e.discord + e.ign).toLowerCase().includes(q)).map(e => `
+    <div class="card">${badge(label(e))} <b>${esc(e.skin)}</b> (${esc(e.weapon)})
+    <dl><dt>Player</dt><dd>${esc(e.discord)} / ${esc(e.ign)}</dd><dt>Submitted</dt><dd>${fmt(e.submitted_at)}</dd><dt>Eligible</dt><dd>${fmt(e.eligible_at)}</dd>
+    ${e.claims.map(c => `<dt>Claim</dt><dd>${fmt(c.submitted_at)} ${c.decision ? '· ' + c.decision + ': ' + esc(c.admin_notes || '') : ''}</dd>`).join('')}</dl>
+    <div class="row">
+      ${e.claims.length ? `<button class="btn sm ghost" data-a="proof" data-id="${e.id}">View proof</button>` : ''}
+      ${e.status === 'CLAIM_SUBMITTED' ? `<button class="btn sm ok" data-a="approve" data-id="${e.id}">Approve</button><button class="btn sm" data-a="reject" data-id="${e.id}">Reject</button>` : ''}
+      ${e.status === 'ACTIVE' ? `<button class="btn sm ghost" data-a="date" data-id="${e.id}">Adjust eligibility</button>` : ''}</div></div>`).join('') || '<p class="muted">No entries.</p>';
+}
+$('#a-search').oninput = $('#a-filter').onchange = drawAdmin;
+$('#a-list').onclick = async ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  const e = adminData.find(x => x.id === b.dataset.id); let r;
+  if (b.dataset.a === 'proof') {
+    const { data } = await sb.storage.from('proofs').createSignedUrl(e.claims.at(-1).proof_path, 120);
+    return window.open(data.signedUrl, '_blank', 'noopener');
+  }
+  if (b.dataset.a === 'approve') r = await sb.rpc('admin_review', { p_entry: e.id, p_approve: true, p_notes: null });
+  if (b.dataset.a === 'reject') { const n = prompt('Reason for rejection (required):'); if (!n) return; r = await sb.rpc('admin_review', { p_entry: e.id, p_approve: false, p_notes: n }); }
+  if (b.dataset.a === 'date') { const d = prompt('New eligibility date/time (e.g. 2026-12-12 22:00):', e.eligible_at); if (!d || isNaN(new Date(d))) return; r = await sb.rpc('admin_set_eligible', { p_entry: e.id, p_ts: new Date(d).toISOString() }); }
+  if (r?.error) alert(r.error.message); else refreshAdmin();
+};
+
+init();

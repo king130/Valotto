@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VALOTTO</title>
+<meta name="description" content="Pick a VALORANT skin, wait 72 hours, and claim it when it shows up in your shop.">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+<header>
+  <a class="logo" href="#home">VALO<b>TTO</b></a>
+  <nav>
+    <a href="#home">Home</a><a href="#enter">Enter lotto</a><a href="#entry">My entry</a>
+    <a href="#winners">Winners</a><a href="#rules" id="nav-rules">Rules</a><a href="#admin" id="nav-admin" hidden>Admin</a>
+  </nav>
+</header>
+<main>
+  <p class="err" id="status" hidden></p>
+  <section id="v-home" hidden>
+    <h1>Your skin.<br>Your luck.<br>Your 72 hours.</h1>
+    <p class="lead">Pick the skin you want. A mandatory 72-hour waiting period starts. Once it ends, your skin stays active until it shows up in your Daily Store or Night Market. Then you send a screenshot and an admin verifies it.</p>
+    <a class="btn" href="#enter">Enter lotto</a>
+  </section>
+
+  <section id="v-rules" hidden>
+    <h2>Rules and regulations</h2>
+    <ol class="rules">
+      <li>Your skin becomes claimable exactly 72 hours after you submit. The time is set by the server, not your device.</li>
+      <li>If your skin appears in your shop <b>before</b> the 72 hours end, you cannot claim it. Replace it with a different skin; a new 72 hours starts.</li>
+      <li>After 72 hours, your request never expires. It stays active until it appears or you replace it.</li>
+      <li>When it appears, upload a screenshot of your shop. An admin approves or rejects it.</li>
+      <li>Rejected claims always come with a reason. Admin decisions are final.</li>
+    </ol>
+    <label class="check"><input type="checkbox" id="agree"> I have read and agree to the rules and terms.</label>
+    <button class="btn" id="agree-btn">I agree and continue</button>
+  </section>
+
+  <section id="v-enter" hidden>
+    <h2>Enter lotto</h2>
+    <p id="enter-note" class="muted"></p>
+    <form id="enter-form" class="panel">
+      <label>Discord username<input name="discord" required minlength="2" maxlength="40"></label>
+      <label>VALORANT Riot ID (with tagline)<input name="ign" required pattern=".+#.+" placeholder="Name#TAG" maxlength="40"></label>
+      <label>Desired skin<input name="skin" required minlength="2" maxlength="80" placeholder="Exact skin name"></label>
+      <label>Weapon type<select name="weapon" id="weapon" required></select></label>
+      <button class="btn">Submit entry</button>
+      <p class="err" id="enter-err"></p>
+    </form>
+  </section>
+
+  <section id="v-entry" hidden><div id="entry-body"></div></section>
+  <section id="v-winners" hidden><h2>Verified winners</h2><div id="winners" class="grid"></div></section>
+
+  <section id="v-admin" hidden>
+    <div id="admin-login" class="panel" hidden>
+      <h2>Admin sign in</h2>
+      <form id="admin-form">
+        <label>Email<input type="email" name="email" required></label>
+        <label>Password<input type="password" name="password" required></label>
+        <button class="btn">Sign in</button><p class="err" id="admin-err"></p>
+      </form>
+    </div>
+    <div id="admin-panel" hidden>
+      <div class="bar"><h2>Admin panel</h2>
+        <input id="a-search" placeholder="Search Discord or IGN">
+        <select id="a-filter"><option value="">All statuses</option><option>WAITING PERIOD</option><option>CLAIM ELIGIBLE</option><option>CLAIM SUBMITTED</option><option>WINNER</option><option>REJECTED</option><option>RESET / REPLACED</option></select>
+        <button class="btn ghost" id="a-out">Sign out</button></div>
+      <div id="a-stats" class="stats"></div>
+      <div id="a-list"></div>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
