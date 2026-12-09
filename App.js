@@ -4,7 +4,7 @@ const SUPABASE_KEY = 'sb_publishable_k5l1BVFQvh46lKdG4fW08g_Ph9d-tMp';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const WEAPONS = ['Vandal','Phantom','Operator','Sheriff','Ghost','Spectre','Bulldog','Guardian','Marshal','Classic','Frenzy','Shorty','Judge','Bucky','Ares','Odin','Melee','Other'];
+const WEAPONS = ['Vandal','Phantom','Operator','Sheriff','Ghost','Spectre','Bulldog','Guardian','Marshal','Classic','Frenzy','Shorty','Judge','Bucky','Ares','Odin','Other'];
 let offset = 0, user = null, tick = null;
 const now = () => Date.now() + offset;           // server-corrected clock, display only
 const fmt = d => new Date(d).toLocaleString();
