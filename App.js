@@ -147,7 +147,7 @@ function drawAdmin() {
     <div class="row">
       ${e.claims.length ? `<button class="btn sm ghost" data-a="proof" data-id="${e.id}">View proof</button>` : ''}
       ${e.status === 'CLAIM_SUBMITTED' ? `<button class="btn sm ok" data-a="approve" data-id="${e.id}">Approve</button><button class="btn sm" data-a="reject" data-id="${e.id}">Reject</button>` : ''}
-      ${e.status === 'ACTIVE' ? `<button class="btn sm ghost" data-a="date" data-id="${e.id}">Adjust eligibility</button>` : ''}</div></div>`).join('') || '<p class="muted">No entries.</p>';
+      ${e.status === 'ACTIVE' ? `<button class="btn sm ok" data-a="winner" data-id="${e.id}">Pick winner</button><button class="btn sm ghost" data-a="date" data-id="${e.id}">Adjust eligibility</button>` : ''}</div></div>`).join('') || '<p class="muted">No entries.</p>';
 }
 $('#a-search').oninput = $('#a-filter').onchange = drawAdmin;
 $('#a-list').onclick = async ev => {
@@ -156,6 +156,10 @@ $('#a-list').onclick = async ev => {
   if (b.dataset.a === 'proof') {
     const { data } = await sb.storage.from('proofs').createSignedUrl(e.claims.at(-1).proof_path, 120);
     return window.open(data.signedUrl, '_blank', 'noopener');
+  }
+  if (b.dataset.a === 'winner') {
+    if (!confirm(`Pick ${e.ign} as the winner for ${e.skin}?`)) return;
+    r = await sb.rpc('admin_pick_winner', { p_entry: e.id });
   }
   if (b.dataset.a === 'approve') r = await sb.rpc('admin_review', { p_entry: e.id, p_approve: true, p_notes: null });
   if (b.dataset.a === 'reject') { const n = prompt('Reason for rejection (required):'); if (!n) return; r = await sb.rpc('admin_review', { p_entry: e.id, p_approve: false, p_notes: n }); }
