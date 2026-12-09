@@ -32,12 +32,11 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:.3rem 1.2rem;margin:.8
 .stats div{background:var(--panel);border:1px solid var(--line);padding:.7rem 1rem}.stats b{display:block;font:700 2rem Rajdhani;color:var(--red)}
 .row{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.7rem}
 .card.mine{border-left-color:var(--ok)}
-.swal2-popup{background:#14181d!important;color:var(--text)!important;border:1px solid var(--line);border-left:3px solid var(--red);border-radius:0!important}
-.swal2-title,.swal2-confirm,.swal2-cancel,.swal2-html-container{font-family:Rajdhani,Impact,sans-serif!important}
-.swal2-title{color:var(--text)!important;letter-spacing:.04em;text-transform:uppercase}
-.swal2-html-container,.swal2-input{color:var(--muted)!important;font-family:Inter,system-ui,sans-serif!important}
-.swal2-input{background:#0b0e11!important;border:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important}
-.swal2-confirm{background:var(--red)!important;border-radius:0!important;letter-spacing:.08em;text-transform:uppercase}
-.swal2-cancel{background:transparent!important;border:1px solid var(--line)!important;border-radius:0!important;color:var(--text)!important;letter-spacing:.08em;text-transform:uppercase}
-.swal2-confirm.swal2-ok{background:var(--ok)!important;color:#04130b!important}
+.valotto-swal,.swal2-popup{background:#14181d!important;color:var(--text)!important;border:1px solid var(--line)!important;border-left:3px solid var(--red)!important;border-radius:0!important;box-shadow:0 18px 50px #0009!important}
+.valotto-swal-title,.swal2-title{color:var(--text)!important;letter-spacing:.04em;text-transform:uppercase;font:700 1.6rem Rajdhani,Impact,sans-serif!important}
+.swal2-html-container{color:var(--muted)!important;font-family:Inter,system-ui,sans-serif!important}
+.swal2-icon{color:inherit!important;border-color:currentColor!important}
+.valotto-swal-confirm,.swal2-confirm{display:inline-block!important;background:var(--red)!important;color:#fff!important;border:0!important;border-radius:0!important;padding:.55rem 1.2rem!important;font:700 .95rem Rajdhani,Impact,sans-serif!important;letter-spacing:.08em;text-transform:uppercase!important;cursor:pointer!important;margin:.35rem!important}
+.valotto-swal-cancel,.swal2-cancel{display:inline-block!important;background:transparent!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:0!important;padding:.55rem 1.2rem!important;font:700 .95rem Rajdhani,Impact,sans-serif!important;letter-spacing:.08em;text-transform:uppercase!important;cursor:pointer!important;margin:.35rem!important}
+.swal2-input{background:#0b0e11!important;border:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;color:var(--text)!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

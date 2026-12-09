@@ -8,11 +8,19 @@ const WEAPONS = ['Vandal','Phantom','Operator','Sheriff','Ghost','Spectre','Bull
 let offset = 0, user = null, tick = null;
 const now = () => Date.now() + offset;           // server-corrected clock, display only
 const fmt = d => new Date(d).toLocaleString();
-const swalBase = { background: '#14181d', color: '#ece8e1', confirmButtonColor: '#ff4655', cancelButtonColor: '#2a313a' };
-const say = (icon, title, text) => Swal.fire({ ...swalBase, icon, title, text });
-const ask = (title, text, confirmText = 'Confirm') => Swal.fire({ ...swalBase, icon: 'question', title, text, showCancelButton: true, confirmButtonText: confirmText, cancelButtonText: 'Cancel' }).then(r => r.isConfirmed);
+const swalBase = {
+  background: '#14181d', color: '#ece8e1', confirmButtonColor: '#ff4655', cancelButtonColor: '#2a313a',
+  customClass: { popup: 'valotto-swal', title: 'valotto-swal-title', confirmButton: 'valotto-swal-confirm', cancelButton: 'valotto-swal-cancel' },
+  buttonsStyling: false, heightAuto: false
+};
+const swal = () => {
+  if (typeof Swal === 'undefined') throw new Error('SweetAlert did not load. Hard refresh the page.');
+  return Swal;
+};
+const say = (icon, title, text) => swal().fire({ ...swalBase, icon, title, text });
+const ask = (title, text, confirmText = 'Confirm') => swal().fire({ ...swalBase, icon: 'question', title, text, showCancelButton: true, confirmButtonText: confirmText, cancelButtonText: 'Cancel' }).then(r => r.isConfirmed);
 const askText = async (title, placeholder, value = '') => {
-  const r = await Swal.fire({ ...swalBase, title, input: 'text', inputValue: value, inputPlaceholder: placeholder, showCancelButton: true, confirmButtonText: 'Save', cancelButtonText: 'Cancel', inputValidator: v => v && v.trim() ? undefined : 'This is required' });
+  const r = await swal().fire({ ...swalBase, title, input: 'text', inputValue: value, inputPlaceholder: placeholder, showCancelButton: true, confirmButtonText: 'Save', cancelButtonText: 'Cancel', inputValidator: v => v && v.trim() ? undefined : 'This is required' });
   return r.isConfirmed ? r.value.trim() : null;
 };
 
