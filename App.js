@@ -1,9 +1,7 @@
-// 1) Paste your Supabase values (Project Settings > API). The anon key is safe to publish;
-//    Row Level Security in schema.sql is what protects the data.
-const SUPABASE_URL = 'YOUR_SUPABASE_URL';
-const SUPABASE_KEY = 'YOUR_SUPABASE_ANON_KEY';
+const SUPABASE_URL = 'https://tuldrpsizqhqwfoghfch.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_k5l1BVFQvh46lKdG4fW08g_Ph9d-tMp';
 
-const sb = supabase.createClient(SUPABASE_URL.startsWith('YOUR_') ? 'https://example.supabase.co' : SUPABASE_URL, SUPABASE_KEY);
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const WEAPONS = ['Vandal','Phantom','Operator','Sheriff','Ghost','Spectre','Bulldog','Guardian','Marshal','Classic','Frenzy','Shorty','Judge','Bucky','Ares','Odin','Melee','Other'];
