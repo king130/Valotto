@@ -119,7 +119,7 @@ async function loadWinners() {
 }
 
 /* ---------- Admin ---------- */
-let adminData = [];
+let adminData = [], listNote = '';
 async function loadAdmin() {
   const { data: ok } = await sb.rpc('is_admin');
   $('#admin-login').hidden = !!ok; $('#admin-panel').hidden = !ok;
@@ -133,21 +133,35 @@ $('#admin-form').onsubmit = async e => {
 };
 $('#a-out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 async function refreshAdmin() {
-  const { data = [] } = await sb.from('entries').select('*, claims(*)').order('submitted_at', { ascending: false });
-  adminData = data; drawAdmin();
+  const rpc = await sb.rpc('admin_list_entries');
+  if (!rpc.error) {
+    listNote = '';
+    adminData = typeof rpc.data === 'string' ? JSON.parse(rpc.data) : (rpc.data || []);
+    drawAdmin();
+    return;
+  }
+  listNote = 'Past entries stay hidden until you run the database update.';
+  const q = await sb.from('entries').select('*').order('submitted_at', { ascending: false }).limit(1000);
+  if (q.error) { adminData = []; $('#a-list').innerHTML = `<p class="err">${esc(q.error.message)}</p>`; return; }
+  const ids = (q.data || []).map(e => e.id);
+  const c = ids.length ? await sb.from('claims').select('*').in('entry_id', ids) : { data: [] };
+  const claims = c.data || [];
+  adminData = (q.data || []).map(e => ({ ...e, claims: claims.filter(x => x.entry_id === e.id) }));
+  drawAdmin();
 }
 function drawAdmin() {
   const q = $('#a-search').value.toLowerCase(), fl = $('#a-filter').value;
   const counts = {}; adminData.forEach(e => counts[label(e)] = (counts[label(e)] || 0) + 1);
   $('#a-stats').innerHTML = ['WAITING PERIOD','CLAIM ELIGIBLE','CLAIM SUBMITTED','WINNER','REJECTED','RESET / REPLACED'].map(k => `<div>${k}<b>${counts[k] || 0}</b></div>`).join('');
-  $('#a-list').innerHTML = adminData.filter(e => (!fl || label(e) === fl) && (e.discord + e.ign).toLowerCase().includes(q)).map(e => `
+  const cards = adminData.filter(e => (!fl || label(e) === fl) && (e.discord + e.ign).toLowerCase().includes(q)).map(e => `
     <div class="card">${badge(label(e))} <b>${esc(e.skin)}</b> (${esc(e.weapon)})
     <dl><dt>Player</dt><dd>${esc(e.discord)} / ${esc(e.ign)}</dd><dt>Submitted</dt><dd>${fmt(e.submitted_at)}</dd><dt>Eligible</dt><dd>${fmt(e.eligible_at)}</dd>
-    ${e.claims.map(c => `<dt>Claim</dt><dd>${fmt(c.submitted_at)} ${c.decision ? '· ' + c.decision + ': ' + esc(c.admin_notes || '') : ''}</dd>`).join('')}</dl>
+    ${(e.claims || []).map(c => `<dt>Claim</dt><dd>${fmt(c.submitted_at)} ${c.decision ? '· ' + c.decision + ': ' + esc(c.admin_notes || '') : ''}</dd>`).join('')}</dl>
     <div class="row">
-      ${e.claims.length ? `<button class="btn sm ghost" data-a="proof" data-id="${e.id}">View proof</button>` : ''}
+      ${(e.claims || []).length ? `<button class="btn sm ghost" data-a="proof" data-id="${e.id}">View proof</button>` : ''}
       ${e.status === 'CLAIM_SUBMITTED' ? `<button class="btn sm ok" data-a="approve" data-id="${e.id}">Approve</button><button class="btn sm" data-a="reject" data-id="${e.id}">Reject</button>` : ''}
       ${e.status === 'ACTIVE' ? `<button class="btn sm ok" data-a="winner" data-id="${e.id}">Pick winner</button><button class="btn sm ghost" data-a="date" data-id="${e.id}">Adjust eligibility</button>` : ''}</div></div>`).join('') || '<p class="muted">No entries.</p>';
+  $('#a-list').innerHTML = (listNote ? `<p class="err">${esc(listNote)}</p>` : '') + cards;
 }
 $('#a-search').oninput = $('#a-filter').onchange = drawAdmin;
 $('#a-list').onclick = async ev => {
