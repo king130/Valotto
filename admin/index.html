@@ -13,7 +13,7 @@
   document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'paper' ? '#ece8e1' : '#0a0c0f');
 })();
 </script>
-<link rel="stylesheet" href="../style.css?v=6">
+<link rel="stylesheet" href="../style.css?v=7">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -63,6 +63,15 @@
         <div id="weapon-grid" class="pick-grid"></div>
         <div id="skin-pick" hidden>
           <label>Search skins<input id="skin-search" type="search" placeholder="Skin name"></label>
+          <div class="tier-filters" id="tier-filters" role="group" aria-label="Skin tier">
+            <button type="button" data-tier="premium" aria-pressed="true">Premium+</button>
+            <button type="button" data-tier="select" aria-pressed="false">Select</button>
+            <button type="button" data-tier="deluxe" aria-pressed="false">Deluxe</button>
+            <button type="button" data-tier="premium-only" aria-pressed="false">Premium</button>
+            <button type="button" data-tier="exclusive" aria-pressed="false">Exclusive</button>
+            <button type="button" data-tier="ultra" aria-pressed="false">Ultra</button>
+            <button type="button" data-tier="all" aria-pressed="false">All</button>
+          </div>
           <div id="skin-grid" class="pick-grid"></div>
         </div>
         <input type="hidden" name="skin" id="skin-value">
@@ -105,6 +114,6 @@
   </section>
 </main>
 <footer>VALOTTO is a fan project and is not affiliated with or endorsed by Riot Games. VALORANT and related assets are property of Riot Games.</footer>
-<script src="../App.js?v=6"></script>
+<script src="../App.js?v=7"></script>
 </body>
 </html>

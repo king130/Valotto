@@ -4,8 +4,15 @@ const SUPABASE_KEY = 'sb_publishable_k5l1BVFQvh46lKdG4fW08g_Ph9d-tMp';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const WEAPONS = ['Vandal','Phantom','Operator','Sheriff','Ghost','Spectre','Bulldog','Guardian','Marshal','Classic','Frenzy','Shorty','Judge','Bucky','Ares','Odin','Other'];
-let offset = 0, user = null, tick = null, catalog = null, pickedWeapon = '', pickedSkin = '', pickedIcon = '';
+const WEAPONS = ['Vandal','Phantom','Operator','Sheriff','Ghost','Spectre','Bulldog','Guardian','Marshal','Classic','Frenzy','Shorty','Judge','Bucky','Ares','Odin'];
+let offset = 0, user = null, tick = null, catalog = null, pickedWeapon = '', pickedSkin = '', pickedIcon = '', skinFilter = 'premium';
+const TIERS = {
+  '12683d76-48d7-84a3-4e09-6985794f0445': { name: 'Select', rank: 0 },
+  '0cebb8be-46d7-c12a-d306-e9907bfc5a25': { name: 'Deluxe', rank: 1 },
+  '60bca009-4182-7998-dee7-b8a2558dc369': { name: 'Premium', rank: 2 },
+  'e046854e-406c-37f4-6607-19a9ba8426fc': { name: 'Exclusive', rank: 3 },
+  '411e4a55-4e59-7757-41f0-86a53f101bb5': { name: 'Ultra', rank: 4 }
+};
 const now = () => Date.now() + offset;           // server-corrected clock, display only
 const fmt = d => new Date(d).toLocaleString();
 const themeColor = () => document.documentElement.getAttribute('data-theme') === 'paper' ? '#ece8e1' : '#0a0c0f';
@@ -150,7 +157,7 @@ function usableSkin(s) {
 async function loadPicker() {
   try {
     const cached = sessionStorage.getItem('valo-weapons');
-    if (cached) catalog = JSON.parse(cached);
+    if (cached && cached.includes('contentTierUuid')) catalog = JSON.parse(cached);
     else {
       const res = await fetch('https://valorant-api.com/v1/weapons');
       if (!res.ok) throw new Error('Weapon list unavailable');
@@ -177,39 +184,40 @@ async function loadPicker() {
 function drawWeapons() {
   const list = (catalog || []).filter(w => WEAPONS.includes(w.displayName));
   $('#weapon-grid').innerHTML = list.map(w => `<button type="button" class="pick" data-weapon="${esc(w.displayName)}" aria-pressed="${pickedWeapon === w.displayName}">
-    <span class="art">${safeIcon(w.displayIcon) ? `<img src="${esc(w.displayIcon)}" alt="" loading="lazy">` : ''}</span>${esc(w.displayName)}</button>`).join('')
-    + `<button type="button" class="pick" data-weapon="Other" aria-pressed="${pickedWeapon === 'Other'}"><span class="art"></span>Other</button>`;
+    <span class="art">${safeIcon(w.displayIcon) ? `<img src="${esc(w.displayIcon)}" alt="" loading="lazy">` : ''}</span>${esc(w.displayName)}</button>`).join('');
+}
+function tierOf(s) { return TIERS[s.contentTierUuid] || null; }
+function tierMatch(s) {
+  const tier = tierOf(s);
+  if (skinFilter === 'all') return true;
+  if (!tier) return false;
+  if (skinFilter === 'premium') return tier.rank >= 2;
+  if (skinFilter === 'premium-only') return tier.rank === 2;
+  return tier.name.toLowerCase() === skinFilter;
 }
 function drawSkins() {
   const weapon = (catalog || []).find(w => w.displayName === pickedWeapon);
   const q = ($('#skin-search').value || '').toLowerCase();
-  const skins = (weapon?.skins || []).filter(usableSkin).filter(s => s.displayName.toLowerCase().includes(q));
+  const skins = (weapon?.skins || []).filter(usableSkin).filter(tierMatch).filter(s => s.displayName.toLowerCase().includes(q));
+  document.querySelectorAll('#tier-filters [data-tier]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tier === skinFilter ? 'true' : 'false'));
   $('#skin-grid').innerHTML = skins.map(s => {
     const icon = skinIcon(s);
+    const tier = tierOf(s);
     return `<button type="button" class="pick" data-skin="${esc(s.displayName)}" data-icon="${esc(icon)}" aria-pressed="${pickedSkin === s.displayName}">
-      <span class="art"><img src="${esc(icon)}" alt="" loading="lazy"></span>${esc(s.displayName)}</button>`;
-  }).join('') || '<p class="muted">No skins match that search.</p>';
+      <span class="art"><img src="${esc(icon)}" alt="" loading="lazy"></span>${esc(s.displayName)}${tier ? `<span class="muted">${esc(tier.name)}</span>` : ''}</button>`;
+  }).join('') || '<p class="muted">No skins match that filter.</p>';
 }
 $('#weapon-grid').onclick = ev => {
   const b = ev.target.closest('[data-weapon]'); if (!b) return;
   pickedWeapon = b.dataset.weapon; pickedSkin = ''; pickedIcon = '';
   $('#weapon-value').value = pickedWeapon; $('#skin-value').value = ''; $('#icon-value').value = '';
   drawWeapons();
-  const other = pickedWeapon === 'Other';
-  $('#skin-pick').hidden = other;
-  if (other) {
-    $('#pick-fallback').hidden = false;
-    $('#skin-fallback').required = true;
-    $('#skin-fallback').name = 'skin';
-    $('#skin-value').removeAttribute('name');
-    $('#weapon').name = '';
-  } else {
-    $('#pick-fallback').hidden = true;
-    $('#skin-fallback').required = false;
-    $('#skin-fallback').removeAttribute('name');
-    $('#skin-value').name = 'skin';
-    drawSkins();
-  }
+  $('#skin-pick').hidden = false;
+  $('#pick-fallback').hidden = true;
+  $('#skin-fallback').required = false;
+  $('#skin-fallback').removeAttribute('name');
+  $('#skin-value').name = 'skin';
+  drawSkins();
 };
 $('#skin-grid').onclick = ev => {
   const b = ev.target.closest('[data-skin]'); if (!b) return;
@@ -218,6 +226,11 @@ $('#skin-grid').onclick = ev => {
   drawSkins();
 };
 $('#skin-search').oninput = drawSkins;
+$('#tier-filters').onclick = ev => {
+  const b = ev.target.closest('[data-tier]'); if (!b) return;
+  skinFilter = b.dataset.tier;
+  drawSkins();
+};
 
 /* ---------- Rules + enter ---------- */
 $('#agree-btn').onclick = async () => {

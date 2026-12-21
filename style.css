@@ -242,6 +242,19 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .stats b { display: block; font-weight: 700; font-size: 2rem; color: var(--red); }
 .row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; }
 
+.tier-filters { display: flex; flex-wrap: wrap; gap: .4rem; margin: .2rem 0 .7rem; }
+.tier-filters button {
+  min-height: 44px;
+  padding: .35rem .7rem;
+  background: var(--panel);
+  color: var(--text);
+  border: var(--border-w) solid var(--line);
+  font: 700 .85rem var(--display);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.tier-filters button[aria-pressed="true"] { background: var(--red); color: var(--btn-text); border-color: var(--red); }
 .pick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; margin: .6rem 0 1rem; }
 .pick {
   display: flex;
