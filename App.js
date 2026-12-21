@@ -5,22 +5,37 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const WEAPONS = ['Vandal','Phantom','Operator','Sheriff','Ghost','Spectre','Bulldog','Guardian','Marshal','Classic','Frenzy','Shorty','Judge','Bucky','Ares','Odin','Other'];
-let offset = 0, user = null, tick = null;
+let offset = 0, user = null, tick = null, catalog = null, pickedWeapon = '', pickedSkin = '', pickedIcon = '';
 const now = () => Date.now() + offset;           // server-corrected clock, display only
 const fmt = d => new Date(d).toLocaleString();
-const swalBase = {
-  background: '#14181d', color: '#ece8e1', confirmButtonColor: '#ff4655', cancelButtonColor: '#2a313a',
-  customClass: { popup: 'valotto-swal', title: 'valotto-swal-title', confirmButton: 'valotto-swal-confirm', cancelButton: 'valotto-swal-cancel' },
-  buttonsStyling: false, heightAuto: false
+const themeColor = () => document.documentElement.getAttribute('data-theme') === 'paper' ? '#ece8e1' : '#0a0c0f';
+function applyTheme(theme) {
+  theme = theme === 'paper' ? 'paper' : 'tactical';
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('theme', theme);
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', themeColor());
+  document.querySelectorAll('[data-theme-btn]').forEach(b => b.setAttribute('aria-pressed', b.dataset.themeBtn === theme ? 'true' : 'false'));
+}
+document.querySelectorAll('[data-theme-btn]').forEach(b => b.onclick = () => applyTheme(b.dataset.themeBtn));
+applyTheme(localStorage.getItem('theme'));
+
+const swalBase = () => {
+  const s = getComputedStyle(document.documentElement);
+  return {
+    background: s.getPropertyValue('--panel').trim(), color: s.getPropertyValue('--text').trim(),
+    confirmButtonColor: s.getPropertyValue('--red').trim(), cancelButtonColor: s.getPropertyValue('--line').trim(),
+    customClass: { popup: 'valotto-swal', title: 'valotto-swal-title', confirmButton: 'valotto-swal-confirm', cancelButton: 'valotto-swal-cancel' },
+    buttonsStyling: false, heightAuto: false
+  };
 };
 const swal = () => {
   if (typeof Swal === 'undefined') throw new Error('SweetAlert did not load. Hard refresh the page.');
   return Swal;
 };
-const say = (icon, title, text) => swal().fire({ ...swalBase, icon, title, text });
-const ask = (title, text, confirmText = 'Confirm') => swal().fire({ ...swalBase, icon: 'question', title, text, showCancelButton: true, confirmButtonText: confirmText, cancelButtonText: 'Cancel' }).then(r => r.isConfirmed);
+const say = (icon, title, text) => swal().fire({ ...swalBase(), icon, title, text });
+const ask = (title, text, confirmText = 'Confirm') => swal().fire({ ...swalBase(), icon: 'question', title, text, showCancelButton: true, confirmButtonText: confirmText, cancelButtonText: 'Cancel' }).then(r => r.isConfirmed);
 const askText = async (title, placeholder, value = '') => {
-  const r = await swal().fire({ ...swalBase, title, input: 'text', inputValue: value, inputPlaceholder: placeholder, showCancelButton: true, confirmButtonText: 'Save', cancelButtonText: 'Cancel', inputValidator: v => v && v.trim() ? undefined : 'This is required' });
+  const r = await swal().fire({ ...swalBase(), title, input: 'text', inputValue: value, inputPlaceholder: placeholder, showCancelButton: true, confirmButtonText: 'Save', cancelButtonText: 'Cancel', inputValidator: v => v && v.trim() ? undefined : 'This is required' });
   return r.isConfirmed ? r.value.trim() : null;
 };
 
@@ -32,6 +47,19 @@ function label(e) {
 const badge = l => `<span class="badge s-${l.split(' ').pop().replace('/','')}">${l}</span>`;
 const hms = ms => { const t = Math.max(0, Math.floor(ms / 1000)), p = n => String(n).padStart(2, '0');
   return `${p(Math.floor(t / 3600))}:${p(Math.floor(t % 3600 / 60))}:${p(t % 60)}`; };
+const safeIcon = u => /^https:\/\/media\.valorant-api\.com\//.test(u || '') ? u : '';
+const iconImg = (url, alt) => { const src = safeIcon(url); return src ? `<img class="skin-icon" src="${esc(src)}" alt="${esc(alt)}" loading="lazy">` : ''; };
+const isDiscordUser = u => !!u && u.is_anonymous !== true && (u.app_metadata?.provider === 'discord' || (u.identities || []).some(i => i.provider === 'discord'));
+function discordName(u) {
+  const m = u?.user_metadata || {};
+  return String(m.full_name || m.name || m.preferred_username || m.custom_claims?.global_name || '').slice(0, 40);
+}
+
+async function signInDiscord() {
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'discord', options: { redirectTo: location.origin + location.pathname } });
+  if (error) say('error', 'Discord sign-in failed', error.message);
+}
+document.addEventListener('click', ev => { if (ev.target.closest('[data-discord]')) signInDiscord(); });
 
 async function init() {
   $('#weapon').innerHTML = WEAPONS.map(w => `<option>${w}</option>`).join('');
@@ -40,16 +68,13 @@ async function init() {
   if (SUPABASE_URL.startsWith('YOUR_')) return setStatus('Setup needed: open app.js and paste your Supabase URL and anon key. Pages show, but nothing can be saved yet.');
   try {
     let { data: { session } } = await sb.auth.getSession();
-    if (!session) {
-      const r = await sb.auth.signInAnonymously();   // enable "Anonymous sign-ins" in Supabase
-      if (r.error) throw r.error;
-      session = r.data.session;
-    }
-    user = session.user;
+    if (session?.user?.is_anonymous) { await sb.auth.signOut(); session = null; }
+    user = session?.user || null;
     offset = new Date((await sb.rpc('server_now')).data) - Date.now();
     checkAdmin();
     route();                                 // reload the current page now that data is available
   } catch (e) { setStatus('Cannot reach the database: ' + e.message); }
+  loadPicker();
 }
 function setStatus(t) { const s = $('#status'); s.textContent = t; s.hidden = !t; }
 
@@ -57,6 +82,7 @@ function updateNav() {
   $('#nav-rules').hidden = !!localStorage.getItem('agreed');   // rules link disappears once accepted
 }
 async function checkAdmin() {                                   // admin link only for signed-in admins
+  if (!user) { $('#nav-admin').hidden = true; return; }
   const { data } = await sb.rpc('is_admin');
   $('#nav-admin').hidden = !data;
 }
@@ -70,6 +96,84 @@ function route() {
   ({ entry: loadEntry, winners: loadWinners, admin: loadAdmin, enter: loadEnter })[v]?.();
 }
 
+/* ---------- Weapon and skin picker ---------- */
+function skinIcon(s) { return s.displayIcon || s.levels?.[0]?.displayIcon || ''; }
+function usableSkin(s) {
+  const name = s.displayName || '';
+  return !!safeIcon(skinIcon(s)) && !name.startsWith('Standard ') && name !== 'Random Favorite Skin';
+}
+async function loadPicker() {
+  try {
+    const cached = sessionStorage.getItem('valo-weapons');
+    if (cached) catalog = JSON.parse(cached);
+    else {
+      const res = await fetch('https://valorant-api.com/v1/weapons');
+      if (!res.ok) throw new Error('Weapon list unavailable');
+      catalog = (await res.json()).data;
+      try { sessionStorage.setItem('valo-weapons', JSON.stringify(catalog)); } catch {}
+    }
+    $('#pick-api').hidden = false;
+    $('#pick-fallback').hidden = true;
+    $('#skin-fallback').required = false;
+    $('#weapon').required = false;
+    drawWeapons();
+  } catch {
+    catalog = null;
+    $('#pick-api').hidden = true;
+    $('#pick-fallback').hidden = false;
+    $('#skin-fallback').required = true;
+    $('#skin-fallback').name = 'skin';
+    $('#weapon').required = true;
+    $('#weapon').name = 'weapon';
+    $('#skin-value').removeAttribute('name');
+    $('#weapon-value').removeAttribute('name');
+  }
+}
+function drawWeapons() {
+  const list = (catalog || []).filter(w => WEAPONS.includes(w.displayName));
+  $('#weapon-grid').innerHTML = list.map(w => `<button type="button" class="pick" data-weapon="${esc(w.displayName)}" aria-pressed="${pickedWeapon === w.displayName}">
+    <span class="art">${safeIcon(w.displayIcon) ? `<img src="${esc(w.displayIcon)}" alt="" loading="lazy">` : ''}</span>${esc(w.displayName)}</button>`).join('')
+    + `<button type="button" class="pick" data-weapon="Other" aria-pressed="${pickedWeapon === 'Other'}"><span class="art"></span>Other</button>`;
+}
+function drawSkins() {
+  const weapon = (catalog || []).find(w => w.displayName === pickedWeapon);
+  const q = ($('#skin-search').value || '').toLowerCase();
+  const skins = (weapon?.skins || []).filter(usableSkin).filter(s => s.displayName.toLowerCase().includes(q));
+  $('#skin-grid').innerHTML = skins.map(s => {
+    const icon = skinIcon(s);
+    return `<button type="button" class="pick" data-skin="${esc(s.displayName)}" data-icon="${esc(icon)}" aria-pressed="${pickedSkin === s.displayName}">
+      <span class="art"><img src="${esc(icon)}" alt="" loading="lazy"></span>${esc(s.displayName)}</button>`;
+  }).join('') || '<p class="muted">No skins match that search.</p>';
+}
+$('#weapon-grid').onclick = ev => {
+  const b = ev.target.closest('[data-weapon]'); if (!b) return;
+  pickedWeapon = b.dataset.weapon; pickedSkin = ''; pickedIcon = '';
+  $('#weapon-value').value = pickedWeapon; $('#skin-value').value = ''; $('#icon-value').value = '';
+  drawWeapons();
+  const other = pickedWeapon === 'Other';
+  $('#skin-pick').hidden = other;
+  if (other) {
+    $('#pick-fallback').hidden = false;
+    $('#skin-fallback').required = true;
+    $('#skin-fallback').name = 'skin';
+    $('#skin-value').removeAttribute('name');
+    $('#weapon').name = '';
+  } else {
+    $('#pick-fallback').hidden = true;
+    $('#skin-fallback').required = false;
+    $('#skin-fallback').removeAttribute('name');
+    $('#skin-value').name = 'skin';
+    drawSkins();
+  }
+};
+$('#skin-grid').onclick = ev => {
+  const b = ev.target.closest('[data-skin]'); if (!b) return;
+  pickedSkin = b.dataset.skin; pickedIcon = b.dataset.icon;
+  $('#skin-value').value = pickedSkin; $('#icon-value').value = pickedIcon;
+  drawSkins();
+};
+$('#skin-search').oninput = drawSkins;
+
 /* ---------- Rules + enter ---------- */
 $('#agree-btn').onclick = async () => {
   if (!$('#agree').checked) return say('warning', 'Rules required', 'You must accept the rules to continue.');
@@ -78,15 +182,29 @@ $('#agree-btn').onclick = async () => {
 function loadEnter() {
   if (!localStorage.getItem('agreed')) { location.hash = 'rules'; return; }
   $('#enter-note').textContent = 'Submitting a new entry replaces your current request and restarts the 72-hour wait.';
+  const signedIn = isDiscordUser(user);
+  $('#enter-discord').hidden = signedIn;
+  const discord = $('#discord');
+  const name = signedIn ? discordName(user) : '';
+  if (name) { discord.value = name; discord.readOnly = true; }
+  else discord.readOnly = false;
 }
 $('#enter-form').onsubmit = async e => {
   e.preventDefault(); $('#enter-err').textContent = '';
+  if (!isDiscordUser(user)) return say('warning', 'Discord required', 'Continue with Discord before submitting a ticket.');
   const f = Object.fromEntries(new FormData(e.target));
+  if (!f.skin || !f.weapon) return say('warning', 'Pick a skin', 'Choose a weapon and a skin first.');
   const ok = await ask('Submit this ticket?', `${f.skin} (${f.weapon}) for ${f.ign}. A new entry replaces your current request and restarts the 72-hour wait.`, 'Submit');
   if (!ok) return;
-  const { error } = await sb.rpc('submit_request', { p_discord: f.discord, p_ign: f.ign, p_skin: f.skin, p_weapon: f.weapon });
+  const icon = safeIcon(f.icon) || null;
+  let { error } = await sb.rpc('submit_request', { p_discord: f.discord, p_ign: f.ign, p_skin: f.skin, p_weapon: f.weapon, p_icon: icon });
+  if (error && /p_icon|could not find the function/i.test(error.message)) {
+    ({ error } = await sb.rpc('submit_request', { p_discord: f.discord, p_ign: f.ign, p_skin: f.skin, p_weapon: f.weapon }));
+  }
   if (error) return say('error', 'Could not submit', error.message);
   e.target.reset();
+  pickedWeapon = ''; pickedSkin = ''; pickedIcon = '';
+  if (catalog) { drawWeapons(); $('#skin-pick').hidden = true; }
   await say('success', 'Ticket submitted', 'Your 72-hour wait has started.');
   location.hash = 'entry';
 };
@@ -95,11 +213,15 @@ $('#enter-form').onsubmit = async e => {
 function ticketCards(rows, mine) {
   if (!rows.length) return '<p class="muted">No tickets yet.</p>';
   return `<div class="grid">${rows.map(e => `<div class="card${mine.has(e.id) ? ' mine' : ''}">${badge(label(e))}${mine.has(e.id) ? ' <span class="muted">You</span>' : ''}
-    <h3>${esc(e.skin)}</h3><p>${esc(e.weapon)}<br>${esc(e.discord)} · ${esc(e.ign)}<br><span class="muted">${fmt(e.submitted_at)}</span></p></div>`).join('')}</div>`;
+    ${iconImg(e.skin_icon, e.skin)}<h3>${esc(e.skin)}</h3><p>${esc(e.weapon)}<br>${esc(e.discord)} · ${esc(e.ign)}<br><span class="muted">${fmt(e.submitted_at)}</span></p></div>`).join('')}</div>`;
 }
 async function loadEntry() {
   const body = $('#entry-body');
-  if (!user) return body.innerHTML = '<h2>My entry</h2><p class="muted">Connecting to the database…</p>';
+  if (!user) {
+    const tickets = await sb.from('public_tickets').select('*').order('submitted_at', { ascending: false }).limit(1000);
+    const allHtml = tickets.error ? '<p class="err">All tickets will appear after the database update.</p>' : ticketCards(tickets.data || [], new Set());
+    return body.innerHTML = `<h2>My entry</h2><p class="muted">Continue with Discord to see your ticket.</p><p class="discord-gate"><button type="button" class="btn" data-discord>Continue with Discord</button></p><h2>All tickets</h2>${allHtml}`;
+  }
   const [own, tickets] = await Promise.all([
     sb.from('entries').select('*').order('submitted_at', { ascending: false }),
     sb.from('public_tickets').select('*').order('submitted_at', { ascending: false }).limit(1000)
@@ -118,6 +240,7 @@ async function loadEntry() {
   const render = () => {
     const l = label(cur), waiting = l === 'WAITING PERIOD';
     body.innerHTML = `<h2>My entry</h2><div class="panel">${badge(l)}
+      ${iconImg(cur.skin_icon, cur.skin)}
       <dl><dt>Discord</dt><dd>${esc(cur.discord)}</dd><dt>Riot ID</dt><dd>${esc(cur.ign)}</dd>
       <dt>Skin</dt><dd>${esc(cur.skin)} (${esc(cur.weapon)})</dd>
       <dt>Submitted</dt><dd>${fmt(cur.submitted_at)}</dd><dt>Eligible from</dt><dd>${fmt(cur.eligible_at)}</dd></dl>
@@ -152,13 +275,13 @@ async function loadEntry() {
 /* ---------- Public winners ---------- */
 async function loadWinners() {
   const { data = [] } = await sb.from('public_winners').select('*').order('announced_at', { ascending: false });
-  $('#winners').innerHTML = data.map(w => `<div class="card"><h3>${esc(w.ign)}</h3><p>${esc(w.skin)}<br><span class="muted">${esc(w.weapon)} · ${fmt(w.announced_at)}</span></p></div>`).join('') || '<p class="muted">No verified winners yet.</p>';
+  $('#winners').innerHTML = data.map(w => `<div class="card">${iconImg(w.skin_icon, w.skin)}<h3>${esc(w.ign)}</h3><p>${esc(w.skin)}<br><span class="muted">${esc(w.weapon)} · ${fmt(w.announced_at)}</span></p></div>`).join('') || '<p class="muted">No verified winners yet.</p>';
 }
 
 /* ---------- Admin ---------- */
 let adminData = [], listNote = '';
 async function loadAdmin() {
-  const { data: ok } = await sb.rpc('is_admin');
+  const { data: ok } = user ? await sb.rpc('is_admin') : { data: false };
   $('#admin-login').hidden = !!ok; $('#admin-panel').hidden = !ok;
   if (ok) refreshAdmin();
 }
@@ -195,6 +318,7 @@ function drawAdmin() {
   $('#a-stats').innerHTML = ['WAITING PERIOD','CLAIM ELIGIBLE','CLAIM SUBMITTED','WINNER','REJECTED','RESET / REPLACED'].map(k => `<div>${k}<b>${counts[k] || 0}</b></div>`).join('');
   const cards = adminData.filter(e => (!fl || label(e) === fl) && (e.discord + e.ign).toLowerCase().includes(q)).map(e => `
     <div class="card">${badge(label(e))} <b>${esc(e.skin)}</b> (${esc(e.weapon)})
+    ${iconImg(e.skin_icon, e.skin)}
     <dl><dt>Player</dt><dd>${esc(e.discord)} / ${esc(e.ign)}</dd><dt>Submitted</dt><dd>${fmt(e.submitted_at)}</dd><dt>Eligible</dt><dd>${fmt(e.eligible_at)}</dd>
     ${(e.claims || []).map(c => `<dt>Claim</dt><dd>${fmt(c.submitted_at)} ${c.decision ? '· ' + c.decision + ': ' + esc(c.admin_notes || '') : ''}</dd>`).join('')}</dl>
     <div class="row">
@@ -208,7 +332,7 @@ $('#a-list').onclick = async ev => {
   const b = ev.target.closest('button'); if (!b) return;
   const e = adminData.find(x => x.id === b.dataset.id); let r;
   if (b.dataset.a === 'proof') {
-    const { data } = await sb.storage.from('proofs').createSignedUrl(e.claims.at(-1).proof_path, 120);
+    const { data } = await sb.storage.from('proofs').createSignedUrl((e.claims || []).at(-1).proof_path, 120);
     return window.open(data.signedUrl, '_blank', 'noopener');
   }
   if (b.dataset.a === 'winner') {
