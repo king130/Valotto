@@ -52,7 +52,9 @@ const iconImg = (url, alt) => { const src = safeIcon(url); return src ? `<img cl
 const isDiscordUser = u => !!u && u.is_anonymous !== true && (u.app_metadata?.provider === 'discord' || (u.identities || []).some(i => i.provider === 'discord'));
 function discordName(u) {
   const m = u?.user_metadata || {};
-  return String(m.full_name || m.name || m.preferred_username || m.custom_claims?.global_name || '').slice(0, 40);
+  const raw = [m.global_name, m.full_name, m.name, m.preferred_username, m.custom_claims?.global_name]
+    .map(s => String(s || '').trim()).find(s => s.length >= 2) || '';
+  return raw.slice(0, 40);
 }
 
 async function signInDiscord() {
@@ -184,22 +186,24 @@ function loadEnter() {
   $('#enter-note').textContent = 'Submitting a new entry replaces your current request and restarts the 72-hour wait.';
   const signedIn = isDiscordUser(user);
   $('#enter-discord').hidden = signedIn;
-  const discord = $('#discord');
+  const label = $('#discord-signed');
   const name = signedIn ? discordName(user) : '';
-  if (name) { discord.value = name; discord.readOnly = true; }
-  else discord.readOnly = false;
+  label.hidden = !name;
+  label.textContent = name ? 'Signed in as ' + name : '';
 }
 $('#enter-form').onsubmit = async e => {
   e.preventDefault(); $('#enter-err').textContent = '';
   if (!isDiscordUser(user)) return say('warning', 'Discord required', 'Continue with Discord before submitting a ticket.');
   const f = Object.fromEntries(new FormData(e.target));
+  const discord = discordName(user);
+  if (discord.length < 2) return say('warning', 'Discord name missing', 'Sign out and continue with Discord again.');
   if (!f.skin || !f.weapon) return say('warning', 'Pick a skin', 'Choose a weapon and a skin first.');
   const ok = await ask('Submit this ticket?', `${f.skin} (${f.weapon}) for ${f.ign}. A new entry replaces your current request and restarts the 72-hour wait.`, 'Submit');
   if (!ok) return;
   const icon = safeIcon(f.icon) || null;
-  let { error } = await sb.rpc('submit_request', { p_discord: f.discord, p_ign: f.ign, p_skin: f.skin, p_weapon: f.weapon, p_icon: icon });
+  let { error } = await sb.rpc('submit_request', { p_discord: discord, p_ign: f.ign, p_skin: f.skin, p_weapon: f.weapon, p_icon: icon });
   if (error && /p_icon|could not find the function/i.test(error.message)) {
-    ({ error } = await sb.rpc('submit_request', { p_discord: f.discord, p_ign: f.ign, p_skin: f.skin, p_weapon: f.weapon }));
+    ({ error } = await sb.rpc('submit_request', { p_discord: discord, p_ign: f.ign, p_skin: f.skin, p_weapon: f.weapon }));
   }
   if (error) return say('error', 'Could not submit', error.message);
   e.target.reset();

@@ -13,7 +13,7 @@
   document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'paper' ? '#ece8e1' : '#0a0c0f');
 })();
 </script>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -57,7 +57,7 @@
     <p id="enter-note" class="muted"></p>
     <p class="discord-gate" id="enter-discord" hidden><button type="button" class="btn" data-discord>Continue with Discord</button></p>
     <form id="enter-form" class="panel">
-      <label>Discord username<input name="discord" id="discord" required minlength="2" maxlength="40"></label>
+      <p id="discord-signed" class="muted" hidden></p>
       <label>VALORANT Riot ID (with tagline)<input name="ign" required pattern=".+#.+" placeholder="Name#TAG" maxlength="40"></label>
       <div id="pick-api">
         <p class="muted">Weapon</p>
@@ -102,6 +102,6 @@
   </section>
 </main>
 <footer>VALOTTO is a fan project and is not affiliated with or endorsed by Riot Games. VALORANT and related assets are property of Riot Games.</footer>
-<script src="App.js?v=4"></script>
+<script src="App.js?v=5"></script>
 </body>
 </html>
