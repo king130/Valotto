@@ -55,7 +55,9 @@ function label(e) {
   if (e.status === 'ACTIVE') return now() < new Date(e.eligible_at) ? 'WAITING PERIOD' : 'CLAIM ELIGIBLE';
   return {REPLACED:'RESET / REPLACED', CLAIM_SUBMITTED:'CLAIM SUBMITTED', WINNER:'WINNER', REJECTED:'REJECTED'}[e.status];
 }
-const badge = l => `<span class="badge s-${l.split(' ').pop().replace('/','')}">${l}</span>`;
+const uiIcon = name => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-${esc(name)}"></use></svg>`;
+const STATUS_ICON = { 'WAITING PERIOD': 'clock', 'CLAIM ELIGIBLE': 'check', 'CLAIM SUBMITTED': 'image', WINNER: 'trophy', REJECTED: 'x', 'RESET / REPLACED': 'refresh' };
+const badge = l => `<span class="badge s-${l.split(' ').pop().replace('/','')}">${uiIcon(STATUS_ICON[l] || 'clock')}${l}</span>`;
 const hms = ms => { const t = Math.max(0, Math.floor(ms / 1000)), p = n => String(n).padStart(2, '0');
   return `${p(Math.floor(t / 3600))}:${p(Math.floor(t % 3600 / 60))}:${p(t % 60)}`; };
 const safeIcon = u => /^https:\/\/media\.valorant-api\.com\//.test(u || '') ? u : '';
@@ -128,17 +130,17 @@ async function loadProfile() {
   body.innerHTML = `<div class="panel profile-card">
     ${/^https:\/\/cdn\.discordapp\.com\//.test(avatar) ? `<img class="avatar" src="${esc(avatar)}" alt="">` : ''}
     <p>${name ? 'Signed in as <b>' + esc(name) + '</b>' : 'Not signed in.'}</p>
-    ${name ? '<button type="button" class="btn ghost" id="profile-out">Sign out</button>' : '<button type="button" class="btn" data-discord>Continue with Discord</button>'}
+    ${name ? `<button type="button" class="btn ghost" id="profile-out">${uiIcon('logout')}Sign out</button>` : `<button type="button" class="btn" data-discord>${uiIcon('discord')}Continue with Discord</button>`}
   </div>
-  <h2>Settings</h2>
+  <h2 class="with-icon">${uiIcon('settings')}Settings</h2>
   <div class="panel">
     <p class="muted">Theme</p>
     <div class="theme-switch" role="group" aria-label="Theme">
-      <button type="button" data-theme-btn="tactical" aria-pressed="${theme === 'tactical'}">Tactical</button>
-      <button type="button" data-theme-btn="paper" aria-pressed="${theme === 'paper'}">Paper</button>
+      <button type="button" data-theme-btn="tactical" aria-pressed="${theme === 'tactical'}">${uiIcon('crosshair')}Tactical</button>
+      <button type="button" data-theme-btn="paper" aria-pressed="${theme === 'paper'}">${uiIcon('paper')}Paper</button>
     </div>
   </div>
-  <h2>Notifications</h2>
+  <h2 class="with-icon">${uiIcon('bell')}Notifications</h2>
   ${user ? notes : '<p class="muted">Sign in with Discord to see ticket updates.</p>'}`;
   if (user) localStorage.setItem('notif-seen', JSON.stringify(entries.map(notifKey)));
   refreshNotifs();
@@ -279,7 +281,7 @@ async function loadEntry() {
   if (!user) {
     const tickets = await sb.from('public_tickets').select('*').order('submitted_at', { ascending: false }).limit(1000);
     const allHtml = tickets.error ? '<p class="err">All tickets will appear after the database update.</p>' : ticketCards(tickets.data || [], new Set());
-    return body.innerHTML = `<h2>My entry</h2><p class="muted">Continue with Discord to see your ticket.</p><p class="discord-gate"><button type="button" class="btn" data-discord>Continue with Discord</button></p><h2>All tickets</h2>${allHtml}`;
+    return body.innerHTML = `<h2 class="with-icon">${uiIcon('entry')}My entry</h2><p class="muted">Continue with Discord to see your ticket.</p><p class="discord-gate"><button type="button" class="btn" data-discord>${uiIcon('discord')}Continue with Discord</button></p><h2 class="with-icon">${uiIcon('entry')}All tickets</h2>${allHtml}`;
   }
   const [own, tickets] = await Promise.all([
     sb.from('entries').select('*').order('submitted_at', { ascending: false }),
@@ -293,25 +295,25 @@ async function loadEntry() {
     ? '<p class="err">All tickets will appear after the database update.</p>'
     : ticketCards(tickets.data || [], mine);
   if (!cur) {
-    body.innerHTML = `<h2>My entry</h2><p>No entry yet.</p><a class="btn" href="#enter">Enter lotto</a><h2>All tickets</h2>${allHtml}`;
+    body.innerHTML = `<h2 class="with-icon">${uiIcon('entry')}My entry</h2><p>No entry yet.</p><a class="btn" href="#enter">${uiIcon('enter')}Enter lotto</a><h2 class="with-icon">${uiIcon('entry')}All tickets</h2>${allHtml}`;
     return;
   }
   const render = () => {
     const l = label(cur), waiting = l === 'WAITING PERIOD';
-    body.innerHTML = `<h2>My entry</h2><div class="panel">${badge(l)}
+    body.innerHTML = `<h2 class="with-icon">${uiIcon('entry')}My entry</h2><div class="panel">${badge(l)}
       ${iconImg(cur.skin_icon, cur.skin)}
       <dl><dt>Discord</dt><dd>${esc(cur.discord)}</dd><dt>Riot ID</dt><dd>${esc(cur.ign)}</dd>
       <dt>Skin</dt><dd>${esc(cur.skin)} (${esc(cur.weapon)})</dd>
       <dt>Submitted</dt><dd>${fmt(cur.submitted_at)}</dd><dt>Eligible from</dt><dd>${fmt(cur.eligible_at)}</dd></dl>
       ${waiting ? `<p class="muted">Your skin becomes eligible in:</p><div class="countdown" id="cd">${hms(new Date(cur.eligible_at) - now())}</div>
         <p class="muted">If this skin shows up in your shop now, you can't claim it. <a href="#enter" style="color:var(--red)">Replace it</a> with a different skin.</p>`
-      : l === 'CLAIM ELIGIBLE' ? `<h2 style="color:var(--ok)">You are now eligible to claim!</h2>
+      : l === 'CLAIM ELIGIBLE' ? `<h2 class="with-icon" style="color:var(--ok)">${uiIcon('check')}You are now eligible to claim!</h2>
         <p class="muted">Your requested skin will remain active until it appears in your shop or you submit a replacement request.</p>
         <form id="claim-form"><label>Screenshot of your VALORANT shop<input type="file" id="proof" accept="image/png,image/jpeg,image/webp" required></label>
-        <button class="btn">Submit claim</button> <a class="btn ghost" href="#enter">Replace skin</a><p class="err" id="claim-err"></p></form>`
+        <button class="btn">${uiIcon('upload')}Submit claim</button> <a class="btn ghost" href="#enter">${uiIcon('refresh')}Replace skin</a><p class="err" id="claim-err"></p></form>`
       : l === 'CLAIM SUBMITTED' ? '<p>An admin is reviewing your screenshot.</p>'
-      : l === 'WINNER' ? '<h2 style="color:var(--ok)">You won!</h2>' : '<p>Your claim was rejected. Submit a new entry to try again.</p><a class="btn" href="#enter">New entry</a>'}</div>
-      <h2>All tickets</h2>${allHtml}`;
+      : l === 'WINNER' ? `<h2 class="with-icon" style="color:var(--ok)">${uiIcon('trophy')}You won!</h2>` : `<p>Your claim was rejected. Submit a new entry to try again.</p><a class="btn" href="#enter">${uiIcon('enter')}New entry</a>`}</div>
+      <h2 class="with-icon">${uiIcon('entry')}All tickets</h2>${allHtml}`;
     if (waiting) tick = setInterval(() => {
       const ms = new Date(cur.eligible_at) - now();
       if (ms <= 0) { clearInterval(tick); render(); } else $('#cd').textContent = hms(ms);
@@ -381,9 +383,9 @@ function drawAdmin() {
     <dl><dt>Player</dt><dd>${esc(e.discord)} / ${esc(e.ign)}</dd><dt>Submitted</dt><dd>${fmt(e.submitted_at)}</dd><dt>Eligible</dt><dd>${fmt(e.eligible_at)}</dd>
     ${(e.claims || []).map(c => `<dt>Claim</dt><dd>${fmt(c.submitted_at)} ${c.decision ? '· ' + c.decision + ': ' + esc(c.admin_notes || '') : ''}</dd>`).join('')}</dl>
     <div class="row">
-      ${(e.claims || []).length ? `<button class="btn sm ghost" data-a="proof" data-id="${e.id}">View proof</button>` : ''}
-      ${e.status === 'CLAIM_SUBMITTED' ? `<button class="btn sm ok" data-a="approve" data-id="${e.id}">Approve</button><button class="btn sm" data-a="reject" data-id="${e.id}">Reject</button>` : ''}
-      ${e.status === 'ACTIVE' ? `<button class="btn sm ok" data-a="winner" data-id="${e.id}">Pick winner</button><button class="btn sm ghost" data-a="date" data-id="${e.id}">Adjust eligibility</button>` : ''}</div></div>`).join('') || '<p class="muted">No entries.</p>';
+      ${(e.claims || []).length ? `<button class="btn sm ghost" data-a="proof" data-id="${e.id}">${uiIcon('eye')}View proof</button>` : ''}
+      ${e.status === 'CLAIM_SUBMITTED' ? `<button class="btn sm ok" data-a="approve" data-id="${e.id}">${uiIcon('check')}Approve</button><button class="btn sm" data-a="reject" data-id="${e.id}">${uiIcon('x')}Reject</button>` : ''}
+      ${e.status === 'ACTIVE' ? `<button class="btn sm ok" data-a="winner" data-id="${e.id}">${uiIcon('trophy')}Pick winner</button><button class="btn sm ghost" data-a="date" data-id="${e.id}">${uiIcon('calendar')}Adjust eligibility</button>` : ''}</div></div>`).join('') || '<p class="muted">No entries.</p>';
   $('#a-list').innerHTML = (listNote ? `<p class="err">${esc(listNote)}</p>` : '') + cards;
 }
 $('#a-search').oninput = $('#a-filter').onchange = drawAdmin;

@@ -13,20 +13,50 @@
   document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'paper' ? '#ece8e1' : '#0a0c0f');
 })();
 </script>
-<link rel="stylesheet" href="../style.css?v=7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0c0f'/%3E%3Cpath d='M6 8h20v4H18v12h-4V12H6z' fill='%23ff4655'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css?v=9">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
 <body>
+<svg xmlns="http://www.w3.org/2000/svg" class="icon-sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.2 9.2a5.8 5.8 0 0 1 11.6 0c0 4.2.9 5.6 1.8 6.6H4.4c.9-1 1.8-2.4 1.8-6.6z"/><path d="M10 18.4a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.2 12 4.5l8 6.7"/><path d="M6.5 10.2V20h11V10.2"/></symbol>
+  <symbol id="i-enter" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.2"/><path d="M12 3.2v3.2M12 17.6v3.2M3.2 12h3.2M17.6 12h3.2"/></symbol>
+  <symbol id="i-entry" viewBox="0 0 24 24"><path d="M5 4.5h14v15H5z"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4.5"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4.5h8v4.6a4 4 0 0 1-8 0V4.5z"/><path d="M8 6.2H5.2A2.8 2.8 0 0 0 8 10.4"/><path d="M16 6.2h2.8A2.8 2.8 0 0 1 16 10.4"/><path d="M12 13.2v2.4"/><path d="M8.5 19.5h7"/><path d="M10 15.6h4v3.9h-4z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.2"/><path d="M5.2 19.5c1.2-3.6 12.4-3.6 13.6 0"/></symbol>
+  <symbol id="i-rules" viewBox="0 0 24 24"><path d="M5 4.5h6.2A2.8 2.8 0 0 1 14 7.3V20H7.8A2.8 2.8 0 0 0 5 17.2V4.5z"/><path d="M19 4.5h-6.2A2.8 2.8 0 0 0 10 7.3V20h6.2A2.8 2.8 0 0 1 19 17.2V4.5z"/></symbol>
+  <symbol id="i-discord" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M18.6 6.1A14.7 14.7 0 0 0 15 5l-.2.4a11 11 0 0 1 3.2 1.5 12.4 12.4 0 0 0-10 0A11 11 0 0 1 11.2 5.4L11 5a14.7 14.7 0 0 0-3.6 1.1A15.2 15.2 0 0 0 5 16.2a14.6 14.6 0 0 0 4.5 2.3l.6-.9a9.4 9.4 0 0 1-1.5-.7l.4-.3a10.4 10.4 0 0 0 8 0l.4.3a9.4 9.4 0 0 1-1.5.7l.6.9A14.6 14.6 0 0 0 21 16.2a15.1 15.1 0 0 0-2.4-10.1zM9.8 14.3c-.8 0-1.4-.7-1.4-1.6s.6-1.6 1.4-1.6 1.4.7 1.4 1.6-.6 1.6-1.4 1.6zm4.4 0c-.8 0-1.4-.7-1.4-1.6s.6-1.6 1.4-1.6 1.4.7 1.4 1.6-.6 1.6-1.4 1.6z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3.2 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><path d="M4.5 6h15v12h-15z"/><path d="m4.5 15 4.2-4.2 3.3 3.3 2.4-2.4 5.1 5.1"/><circle cx="9" cy="9.2" r="1.2"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-4.9"/><path d="M19 4.8V8h-3.2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5.5"/><path d="m8 9 4-4 4 4"/><path d="M5 18.5h14"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 5.5H5.5v13H10"/><path d="M10 12h8.5"/><path d="m15.5 8.5 3.5 3.5-3.5 3.5"/></symbol>
+  <symbol id="i-login" viewBox="0 0 24 24"><path d="M14 5.5h4.5v13H14"/><path d="M5.5 12H14"/><path d="m10.5 8.5 3.5 3.5-3.5 3.5"/></symbol>
+  <symbol id="i-crosshair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v4M12 16.5v4M3.5 12h4M16.5 12h4"/></symbol>
+  <symbol id="i-paper" viewBox="0 0 24 24"><path d="M7 3.8h7.2L19 8.6V20.2H7z"/><path d="M14.2 3.8V8.6H19"/><path d="M9.5 12.2h5M9.5 15.4h5"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.8v2.2M12 18v2.2M3.8 12h2.2M18 12h2.2M6.1 6.1l1.6 1.6M16.3 16.3l1.6 1.6M17.9 6.1l-1.6 1.6M7.7 16.3l-1.6 1.6"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M5 6.5h14v13H5z"/><path d="M5 10h14M9 4.5v3M15 4.5v3"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M3.5 12s3.2-6 8.5-6 8.5 6 8.5 6-3.2 6-8.5 6-8.5-6-8.5-6z"/><circle cx="12" cy="12" r="2.4"/></symbol>
+</svg>
 <header>
   <a class="logo" href="../#home">VALO<b>TTO</b></a>
   <button type="button" class="notif-btn" id="notif-btn" aria-label="Notifications">
-    Alerts <span id="notif-count" hidden>0</span>
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-bell"></use></svg>
+    <span id="notif-count" hidden>0</span>
   </button>
   <nav>
-    <a href="../#home">Home</a><a href="../#enter">Enter lotto</a><a href="../#entry">My entry</a>
-    <a href="../#winners">Winners</a><a href="../#profile">Profile</a><a href="../#rules" id="nav-rules">Rules</a>
+    <a href="../#home"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-home"></use></svg><span>Home</span></a>
+    <a href="../#enter"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-enter"></use></svg><span>Enter lotto</span></a>
+    <a href="../#entry"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-entry"></use></svg><span>My entry</span></a>
+    <a href="../#winners"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-trophy"></use></svg><span>Winners</span></a>
+    <a href="../#profile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-user"></use></svg><span>Profile</span></a>
+    <a href="../#rules" id="nav-rules"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-rules"></use></svg><span>Rules</span></a>
   </nav>
 </header>
 <main>
@@ -34,11 +64,11 @@
   <section id="v-home" hidden>
     <h1>Your skin.<br>Your luck.<br>Your 72 hours.</h1>
     <p class="lead">Pick the skin you want. A mandatory 72-hour waiting period starts. Once it ends, your skin stays active until it shows up in your Daily Store or Night Market. Then you send a screenshot and an admin verifies it.</p>
-    <a class="btn" href="#enter">Enter lotto</a>
+    <a class="btn" href="#enter"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-enter"></use></svg>Enter lotto</a>
   </section>
 
   <section id="v-rules" hidden>
-    <h2>Rules and regulations</h2>
+    <h2 class="with-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-rules"></use></svg>Rules and regulations</h2>
     <ol class="rules">
       <li>Your skin becomes claimable exactly 72 hours after you submit. The time is set by the server, not your device.</li>
       <li>If your skin appears in your shop <b>before</b> the 72 hours end, you cannot claim it. Replace it with a different skin; a new 72 hours starts.</li>
@@ -46,15 +76,16 @@
       <li>When it appears, upload a screenshot of your shop. An admin approves or rejects it.</li>
       <li>Rejected claims always come with a reason. Admin decisions are final.</li>
     </ol>
-    <label class="check"><input type="checkbox" id="agree"> I have read and agree to the rules and terms.</label>
-    <button class="btn" id="agree-btn">I agree and continue</button>
-    <p class="discord-gate"><button type="button" class="btn ghost" data-discord>Continue with Discord</button></p>
+    <label class="check"><input type="checkbox" id="agree"> I have read and agree to the rules, terms, and privacy policy.</label>
+    <p class="muted">Read the <a href="../terms.html">Terms of Service</a> and <a href="../privacy.html">Privacy Policy</a>.</p>
+    <button class="btn" id="agree-btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg>I agree and continue</button>
+    <p class="discord-gate"><button type="button" class="btn ghost" data-discord><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-discord"></use></svg>Continue with Discord</button></p>
   </section>
 
   <section id="v-enter" hidden>
-    <h2>Enter lotto</h2>
+    <h2 class="with-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-enter"></use></svg>Enter lotto</h2>
     <p id="enter-note" class="muted"></p>
-    <p class="discord-gate" id="enter-discord" hidden><button type="button" class="btn" data-discord>Continue with Discord</button></p>
+    <p class="discord-gate" id="enter-discord" hidden><button type="button" class="btn" data-discord><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-discord"></use></svg>Continue with Discord</button></p>
     <form id="enter-form" class="panel" hidden>
       <p id="discord-signed" class="muted"></p>
       <label>VALORANT Riot ID (with tagline)<input name="ign" required pattern=".+#.+" placeholder="Name#TAG" maxlength="40"></label>
@@ -62,7 +93,7 @@
         <p class="muted">Weapon</p>
         <div id="weapon-grid" class="pick-grid"></div>
         <div id="skin-pick" hidden>
-          <label>Search skins<input id="skin-search" type="search" placeholder="Skin name"></label>
+          <label>Search skins<span class="search-wrap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-search"></use></svg><input id="skin-search" type="search" placeholder="Skin name"></span></label>
           <div class="tier-filters" id="tier-filters" role="group" aria-label="Skin tier">
             <button type="button" data-tier="premium" aria-pressed="true">Premium+</button>
             <button type="button" data-tier="select" aria-pressed="false">Select</button>
@@ -82,38 +113,41 @@
         <label>Desired skin<input id="skin-fallback" minlength="2" maxlength="80" placeholder="Exact skin name"></label>
         <label>Weapon type<select id="weapon"></select></label>
       </div>
-      <button class="btn">Submit entry</button>
+      <button class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-upload"></use></svg>Submit entry</button>
       <p class="err" id="enter-err"></p>
     </form>
   </section>
 
   <section id="v-entry" hidden><div id="entry-body"></div></section>
   <section id="v-profile" hidden>
-    <h2>Profile</h2>
+    <h2 class="with-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-user"></use></svg>Profile</h2>
     <div id="profile-body"></div>
   </section>
-  <section id="v-winners" hidden><h2>Verified winners</h2><div id="winners" class="grid"></div></section>
+  <section id="v-winners" hidden><h2 class="with-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-trophy"></use></svg>Verified winners</h2><div id="winners" class="grid"></div></section>
 
   <section id="v-admin" hidden>
     <div id="admin-login" class="panel" hidden>
-      <h2>Admin sign in</h2>
+      <h2 class="with-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-login"></use></svg>Admin sign in</h2>
       <form id="admin-form">
         <label>Email<input type="email" name="email" required></label>
         <label>Password<input type="password" name="password" required></label>
-        <button class="btn">Sign in</button><p class="err" id="admin-err"></p>
+        <button class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-login"></use></svg>Sign in</button><p class="err" id="admin-err"></p>
       </form>
     </div>
     <div id="admin-panel" hidden>
-      <div class="bar"><h2>Admin panel</h2>
-        <input id="a-search" placeholder="Search Discord or IGN">
+      <div class="bar"><h2 class="with-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-settings"></use></svg>Admin panel</h2>
+        <span class="search-wrap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-search"></use></svg><input id="a-search" placeholder="Search Discord or IGN"></span>
         <select id="a-filter"><option value="">All statuses</option><option>WAITING PERIOD</option><option>CLAIM ELIGIBLE</option><option>CLAIM SUBMITTED</option><option>WINNER</option><option>REJECTED</option><option>RESET / REPLACED</option></select>
-        <button class="btn ghost" id="a-out">Sign out</button></div>
+        <button class="btn ghost" id="a-out"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-logout"></use></svg>Sign out</button></div>
       <div id="a-stats" class="stats"></div>
       <div id="a-list"></div>
     </div>
   </section>
 </main>
-<footer>VALOTTO is a fan project and is not affiliated with or endorsed by Riot Games. VALORANT and related assets are property of Riot Games.</footer>
-<script src="../App.js?v=7"></script>
+<footer>
+  <p>VALOTTO is a fan project and is not affiliated with or endorsed by Riot Games. VALORANT and related assets are property of Riot Games.</p>
+  <p class="footer-links"><a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a></p>
+</footer>
+<script src="../App.js?v=8"></script>
 </body>
 </html>

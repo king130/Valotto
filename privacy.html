@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0c0f">
+<title>Privacy Policy · VALOTTO</title>
+<meta name="description" content="Privacy Policy for the VALOTTO fan lottery.">
+<script>
+(function () {
+  var theme = localStorage.getItem('theme') === 'paper' ? 'paper' : 'tactical';
+  document.documentElement.setAttribute('data-theme', theme);
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'paper' ? '#ece8e1' : '#0a0c0f');
+})();
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0c0f'/%3E%3Cpath d='M6 8h20v4H18v12h-4V12H6z' fill='%23ff4655'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=9">
+</head>
+<body>
+<header>
+  <a class="logo" href="./">VALO<b>TTO</b></a>
+</header>
+<main class="legal">
+  <h1>Privacy Policy</h1>
+  <p class="muted">Last updated: 21 December 2026</p>
+  <p>This policy explains what VALOTTO collects when you use <a href="https://king130.github.io/Valotto/">https://king130.github.io/Valotto/</a>. VALOTTO is a fan-made VALORANT skin lottery. It is not affiliated with Riot Games or Discord.</p>
+
+  <h2>Information collected</h2>
+  <ul class="rules">
+    <li><b>Discord sign-in.</b> When you continue with Discord, VALOTTO receives your Discord account ID, display name, and avatar URL through Discord and Supabase Auth. The site uses these to sign you in and show your profile.</li>
+    <li><b>Ticket details.</b> A submitted ticket stores your Discord name, Riot ID, chosen weapon and skin, skin image link, ticket status, and timestamps.</li>
+    <li><b>Claim proof.</b> If you claim a skin, you upload a screenshot of your VALORANT shop. The file is stored privately and can be viewed by you and the site admin.</li>
+    <li><b>Admin account.</b> The admin signs in with an email address and password. That login is separate from player Discord sign-in.</li>
+    <li><b>Browser storage.</b> The site saves your theme choice, rules acceptance, and which ticket updates you have already seen in your browser. A temporary copy of the public weapon list may also be stored for the current browser session.</li>
+  </ul>
+
+  <h2>How the information is used</h2>
+  <p>The information is used to run the lottery: sign you in, keep your 72-hour wait, show your ticket, review claim screenshots, announce verified winners, and prevent duplicate or false claims. VALOTTO does not sell personal information and does not use it for advertising.</p>
+
+  <h2>What other players can see</h2>
+  <p>The public ticket list can show Discord name, Riot ID, skin, weapon, status, and times. The winners list can show Riot ID, skin, weapon, and announcement time. Shop screenshots, Discord account IDs, and admin notes are not shown on the public pages.</p>
+
+  <h2>Services that process data</h2>
+  <ul class="rules">
+    <li><b>Discord</b> handles sign-in.</li>
+    <li><b>Supabase</b> stores accounts, tickets, and claim screenshots.</li>
+    <li><b>GitHub Pages</b> hosts the website.</li>
+    <li><b>Valorant API</b> supplies weapon and skin names and images. Your browser requests those images from that service.</li>
+    <li>The page also loads fonts and scripts from Google Fonts and jsDelivr.</li>
+  </ul>
+  <p>Those services process technical data such as IP address and browser information under their own privacy policies.</p>
+
+  <h2>How long it is kept</h2>
+  <p>Tickets, claim records, and proof screenshots are kept while the lottery needs them for review, winner history, and dispute checks. Browser storage stays on your device until you clear it or sign out and clear site data.</p>
+
+  <h2>Your choices</h2>
+  <p>You can sign out from your profile. You can ask the VALOTTO admin to correct or delete your ticket information through the Discord server where this lottery is run. Some public winner records may be kept so past results stay accurate.</p>
+
+  <h2>Children</h2>
+  <p>VALOTTO is not directed at children under 13. Do not use the site if you are not allowed to use Discord.</p>
+
+  <h2>Changes</h2>
+  <p>This policy may be updated. The date at the top shows the latest version.</p>
+
+  <h2>Contact</h2>
+  <p>Privacy questions should go to the VALOTTO admin through the Discord server where this lottery is run.</p>
+  <p>See also the <a href="terms.html">Terms of Service</a>.</p>
+</main>
+<footer>
+  <p>VALOTTO is a fan project and is not affiliated with or endorsed by Riot Games. VALORANT and related assets are property of Riot Games.</p>
+  <p class="footer-links"><a href="./">Home</a> · <a href="terms.html">Terms of Service</a></p>
+</footer>
+</body>
+</html>
