@@ -16,8 +16,12 @@ function applyTheme(theme) {
   document.querySelector('meta[name="theme-color"]').setAttribute('content', themeColor());
   document.querySelectorAll('[data-theme-btn]').forEach(b => b.setAttribute('aria-pressed', b.dataset.themeBtn === theme ? 'true' : 'false'));
 }
-document.querySelectorAll('[data-theme-btn]').forEach(b => b.onclick = () => applyTheme(b.dataset.themeBtn));
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-theme-btn]');
+  if (b) applyTheme(b.dataset.themeBtn);
+});
 applyTheme(localStorage.getItem('theme'));
+const onAdminPage = /\/admin\/?$/i.test(location.pathname);
 
 const swalBase = () => {
   const s = getComputedStyle(document.documentElement);
@@ -83,19 +87,58 @@ function setStatus(t) { const s = $('#status'); s.textContent = t; s.hidden = !t
 function updateNav() {
   $('#nav-rules').hidden = !!localStorage.getItem('agreed');   // rules link disappears once accepted
 }
-async function checkAdmin() {                                   // admin link only for signed-in admins
-  if (!user) { $('#nav-admin').hidden = true; return; }
-  const { data } = await sb.rpc('is_admin');
-  $('#nav-admin').hidden = !data;
+async function checkAdmin() {
+  refreshNotifs();
 }
 function route() {
   clearInterval(tick);
-  const v = (location.hash.slice(1) || 'home');
-  if (!localStorage.getItem('agreed') && !['rules', 'admin'].includes(v)) { location.hash = 'rules'; return; }
+  const v = onAdminPage ? 'admin' : (location.hash.slice(1) || 'home');
+  if (!onAdminPage && !localStorage.getItem('agreed') && !['rules', 'profile'].includes(v)) { location.hash = 'rules'; return; }
   updateNav();
   document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== 'v-' + v);
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + v));
-  ({ entry: loadEntry, winners: loadWinners, admin: loadAdmin, enter: loadEnter })[v]?.();
+  ({ entry: loadEntry, winners: loadWinners, admin: loadAdmin, enter: loadEnter, profile: loadProfile })[v]?.();
+}
+function notifKey(e) { return e.id + ':' + label(e); }
+async function refreshNotifs() {
+  const count = $('#notif-count');
+  if (!user || onAdminPage) { count.hidden = true; return []; }
+  const { data = [] } = await sb.from('entries').select('*').order('submitted_at', { ascending: false });
+  const seen = JSON.parse(localStorage.getItem('notif-seen') || '[]');
+  const unread = data.filter(e => !seen.includes(notifKey(e)));
+  count.hidden = unread.length === 0;
+  count.textContent = String(unread.length);
+  return data;
+}
+$('#notif-btn').onclick = () => { location.href = onAdminPage ? '../#profile' : '#profile'; };
+async function loadProfile() {
+  const body = $('#profile-body');
+  const theme = document.documentElement.getAttribute('data-theme') === 'paper' ? 'paper' : 'tactical';
+  const name = isDiscordUser(user) ? discordName(user) : '';
+  const avatar = user?.user_metadata?.avatar_url || '';
+  const entries = user ? await refreshNotifs() : [];
+  const notes = entries.map(e => `<div class="card">${badge(label(e))} <b>${esc(e.skin)}</b> <span class="muted">${fmt(e.submitted_at)}</span></div>`).join('') || '<p class="muted">No ticket updates yet.</p>';
+  body.innerHTML = `<div class="panel profile-card">
+    ${/^https:\/\/cdn\.discordapp\.com\//.test(avatar) ? `<img class="avatar" src="${esc(avatar)}" alt="">` : ''}
+    <p>${name ? 'Signed in as <b>' + esc(name) + '</b>' : 'Not signed in.'}</p>
+    ${name ? '<button type="button" class="btn ghost" id="profile-out">Sign out</button>' : '<button type="button" class="btn" data-discord>Continue with Discord</button>'}
+  </div>
+  <h2>Settings</h2>
+  <div class="panel">
+    <p class="muted">Theme</p>
+    <div class="theme-switch" role="group" aria-label="Theme">
+      <button type="button" data-theme-btn="tactical" aria-pressed="${theme === 'tactical'}">Tactical</button>
+      <button type="button" data-theme-btn="paper" aria-pressed="${theme === 'paper'}">Paper</button>
+    </div>
+  </div>
+  <h2>Notifications</h2>
+  ${user ? notes : '<p class="muted">Sign in with Discord to see ticket updates.</p>'}`;
+  if (user) localStorage.setItem('notif-seen', JSON.stringify(entries.map(notifKey)));
+  refreshNotifs();
+  $('#profile-out')?.addEventListener('click', async () => {
+    if (!await ask('Sign out?', 'You will need Discord to enter again.')) return;
+    await sb.auth.signOut(); location.reload();
+  });
 }
 
 /* ---------- Weapon and skin picker ---------- */
@@ -186,10 +229,9 @@ function loadEnter() {
   $('#enter-note').textContent = 'Submitting a new entry replaces your current request and restarts the 72-hour wait.';
   const signedIn = isDiscordUser(user);
   $('#enter-discord').hidden = signedIn;
-  const label = $('#discord-signed');
+  $('#enter-form').hidden = !signedIn;
   const name = signedIn ? discordName(user) : '';
-  label.hidden = !name;
-  label.textContent = name ? 'Signed in as ' + name : '';
+  $('#discord-signed').textContent = name ? 'Signed in as ' + name : '';
 }
 $('#enter-form').onsubmit = async e => {
   e.preventDefault(); $('#enter-err').textContent = '';

@@ -4,7 +4,7 @@ Fan-made VALORANT skin lottery. Static site on GitHub Pages, data in Supabase.
 
 ## Discord login
 
-Players sign in with Discord. Admin still uses email and password at `#admin`.
+Players sign in with Discord. Admin still uses email and password at `https://king130.github.io/Valotto/admin`.
 
 1. Open the [Discord Developer Portal](https://discord.com/developers/applications) and create an application.
 2. Open **OAuth2**. Copy the **Client ID** and **Client Secret**.

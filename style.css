@@ -104,7 +104,30 @@ header {
 }
 .logo { font-size: 1.5rem; font-weight: 700; color: var(--text); text-decoration: none; letter-spacing: .06em; }
 .logo b { color: var(--red); }
-.theme-switch { display: flex; gap: .35rem; margin-left: auto; }
+.notif-btn {
+  margin-left: auto;
+  min-height: 44px;
+  padding: .4rem .8rem;
+  background: transparent;
+  color: var(--text);
+  border: var(--border-w) solid var(--line);
+  font: 700 .85rem var(--display);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+#notif-count {
+  display: inline-block;
+  min-width: 1.3rem;
+  margin-left: .25rem;
+  padding: 0 .3rem;
+  background: var(--red);
+  color: var(--btn-text);
+  font-variant-numeric: tabular-nums;
+}
+.theme-switch { display: flex; gap: .35rem; }
+.avatar { width: 64px; height: 64px; object-fit: cover; border: var(--border-w) solid var(--line); }
+.profile-card { display: grid; gap: .6rem; justify-items: start; }
 .theme-switch button {
   min-height: 44px;
   min-width: 44px;
